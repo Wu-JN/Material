@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://common/stage_actor/stage_knight_caster.gd" id="1_caster"]
+
+[node name="StageKnightCaster" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_caster")
+
+[node name="BodySprite" type="Sprite2D" parent="."]
+texture_filter = 1
+centered = false

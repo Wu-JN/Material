@@ -8,7 +8,7 @@ description: "Godot 4.8 GDScript 2.0 静态类型、信号、节点引用、逻�
 
 ## 1. 静态类型与代码结构
 - **全量显式类型**：所有变量、函数参数、返回值、信号参数必须显式标注类型；数组优先使用类型化写法 `Array[T]`；除动态字典或 Shader 参数外禁止无类型 `Variant`。
-- **单文件体积**：单脚本建议不超过 **300 行**；超过时按职责拆分（如状态机/物理逻辑 vs 遮挡与辅助计算 vs 纯视觉表现）。
+- **单文件体积**：单脚本建议不超过 **500 行**；超过时按职责拆分（如状态机/物理逻辑 vs 遮挡与辅助计算 vs 纯视觉表现）。
 - **声明顺序**：`class_name` → `extends` → `signal` → `enum` → `const` → `@export` → `@onready` → 私有成员 `_var` → 生命周期方法（`_ready`/`_exit_tree`/`_process`/`_physics_process`） → 公共 API → 私有方法 `_func`。
 - **Autoload 禁令**：`common/vfx_pool.gd` 已在 `project.godot` 注册为 Autoload `VFXPool`，**严禁**在该脚本内声明 `class_name VFXPool`。
 
@@ -39,3 +39,5 @@ description: "Godot 4.8 GDScript 2.0 静态类型、信号、节点引用、逻�
 - **物理回调安全**：在 `_on_body_entered` / `_on_area_entered` 等物理回调内修改碰撞开关或增删物理体，必须使用 `set_deferred(...)` 或 `call_deferred(...)`。
 - **鸭子类型入池协议**：实现 `signal pool_finished(node: Node)`、`func activate_from_pool(data: Dictionary) -> void`、`func deactivate_to_pool() -> void`；支持 `F6` 独立预览的 `auto_launch` 在 `_ready()` 必判 `not get_meta(&"_pool_managed", false)`。
 - **视觉出池 4 步防拉丝顺序**：① 先归位并重置旋转/缩放 → ② 重置动态 Shader uniform → ③ 恢复 `visible` / `process_mode` → ④ 对粒子调用 `restart()` 与 `emitting = true`。
+- **Shader 显式时钟禁裸 `TIME`**：特效 Shader（含 `.gdshaderinc`）禁止直接读取内置 `TIME`；统一声明 `uniform float anim_time = 0.0;` 并由 GDScript 驱动，确保顿帧与联系表定格截帧时画面严格同步冻结。
+- **确定性粒子种子**：所有特效 `GPUParticles2D` 必须开启 `use_fixed_seed = true` 并通过 `VFXSeed`（`res://common/vfx_seed.gd`）派生确定性种子；Light Twin 发光孪生粒子通过元数据 `&"twin_of"` 与主粒子共享完全一致的种子。

@@ -1,7 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://effects/explosion/explosion_logic.gd" id="1_el_script"]
+[ext_resource type="Script" uid="uid://dvdusq1l7ihjp" path="res://effects/explosion/explosion_logic.gd" id="1_el_script"]
 [ext_resource type="PackedScene" path="res://common/screen_vfx_layer.tscn" id="2_svl_scene"]
+[ext_resource type="Resource" path="res://effects/explosion/explosion_timing.tres" id="3_timing"]
+[ext_resource type="Resource" path="res://common/palettes/palette_fire.tres" id="4_palette"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_blast"]
 resource_local_to_scene = true
@@ -9,32 +11,34 @@ radius = 96.0
 
 [sub_resource type="Gradient" id="Gradient_singularity"]
 interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.35, 0.65, 1)
-colors = PackedColorArray(1, 1, 0.95, 1, 1, 0.86, 0.55, 0.72, 0.95, 0.25, 0.14, 0.28, 0, 0, 0, 0)
+offsets = PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.78, 0.86, 0.93, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.82, 1, 1, 1, 0.65, 1, 1, 1, 0.5, 1, 1, 1, 0.36, 1, 1, 1, 0.25, 1, 1, 1, 0.16, 1, 1, 1, 0.09, 1, 1, 1, 0.045, 1, 1, 1, 0.018, 1, 1, 1, 0.005, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_singularity"]
 gradient = SubResource("Gradient_singularity")
-width = 64
-height = 64
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
-
-[sub_resource type="Gradient" id="Gradient_blast"]
-interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.38, 0.72, 1)
-colors = PackedColorArray(1, 0.96, 0.82, 1, 1, 0.62, 0.18, 0.82, 0.95, 0.22, 0.1, 0.36, 0, 0, 0, 0)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_blast"]
-gradient = SubResource("Gradient_blast")
 width = 96
 height = 96
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
+[sub_resource type="Gradient" id="Gradient_blast"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.78, 0.86, 0.93, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.82, 1, 1, 1, 0.65, 1, 1, 1, 0.5, 1, 1, 1, 0.36, 1, 1, 1, 0.25, 1, 1, 1, 0.16, 1, 1, 1, 0.09, 1, 1, 1, 0.045, 1, 1, 1, 0.018, 1, 1, 1, 0.005, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_blast"]
+gradient = SubResource("Gradient_blast")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [node name="ExplosionLogic" type="Node2D"]
 script = ExtResource("1_el_script")
+timing = ExtResource("3_timing")
+default_palette = ExtResource("4_palette")
 
 [node name="DamageArea" type="Area2D" parent="."]
 collision_layer = 0
@@ -47,21 +51,23 @@ shape = SubResource("CircleShape2D_blast")
 
 [node name="SingularityLight" type="PointLight2D" parent="."]
 texture_filter = 1
-position = Vector2(0, -8)
+position = Vector2(0, -10)
+scale = Vector2(1.15, 0.75)
 enabled = false
-color = Color(1, 0.96, 0.88, 1)
+color = Color(1, 1, 1, 1)
 energy = 0.0
 texture = SubResource("GradientTexture2D_singularity")
-texture_scale = 1.6
+texture_scale = 1.5
 
 [node name="BlastLight" type="PointLight2D" parent="."]
 texture_filter = 1
-position = Vector2(0, -24)
+position = Vector2(0, -10)
+scale = Vector2(1.38, 0.72)
 enabled = false
-color = Color(1, 0.74, 0.34, 1)
+color = Color(1, 1, 1, 1)
 energy = 0.0
 texture = SubResource("GradientTexture2D_blast")
-texture_scale = 3.2
+texture_scale = 2.4
 
 [node name="VisualSync" type="RemoteTransform2D" parent="."]
 update_rotation = false

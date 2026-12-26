@@ -1,11 +1,25 @@
 [gd_scene format=3 uid="uid://yrgkwm37akts"]
 
 [ext_resource type="Script" uid="uid://bms72pfqcfrm4" path="res://effects/great_fireball/forging_spark_visual.gd" id="1_drn6k"]
+[ext_resource type="Shader" uid="uid://d3axaw55idim7" path="res://common/pixel_light.gdshader" id="2_light"]
+[ext_resource type="Resource" path="res://common/palettes/palette_fire.tres" id="3_pal_fire"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_hosps"]
 light_mode = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_spark_overlay"]
+resource_local_to_scene = true
+shader = ExtResource("2_light")
+shader_parameter/light_strength = 0.8
+shader_parameter/quantize_steps = 4.0
+shader_parameter/hdr_scale = 1.25
 
 [node name="ForgingSparkVisual" type="Node2D" unique_id=1943115002]
 texture_filter = 1
 material = SubResource("CanvasItemMaterial_hosps")
 script = ExtResource("1_drn6k")
+default_palette = ExtResource("3_pal_fire")
+
+[node name="SparkLightOverlay" type="Node2D" parent="."]
+texture_filter = 1
+material = SubResource("ShaderMaterial_spark_overlay")

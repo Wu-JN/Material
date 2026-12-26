@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="VfxPalette" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://common/vfx_palette.gd" id="1_palette"]
+
+[sub_resource type="Gradient" id="Gradient_water_ramp"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.4, 0.6, 0.8)
+colors = PackedColorArray(0.031373, 0.094118, 0.188235, 1, 0.078431, 0.313726, 0.54902, 1, 0.156863, 0.533333, 0.847059, 1, 0.470588, 0.8, 0.956863, 1, 0.909804, 0.980392, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_water_ramp"]
+gradient = SubResource("Gradient_water_ramp")
+width = 64
+
+[sub_resource type="Gradient" id="Gradient_water_particle"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.4, 0.6, 0.8)
+colors = PackedColorArray(0.909804, 0.980392, 1, 1, 0.470588, 0.8, 0.956863, 1, 0.156863, 0.533333, 0.847059, 1, 0.078431, 0.313726, 0.54902, 1, 0.031373, 0.094118, 0.188235, 1)
+
+[resource]
+script = ExtResource("1_palette")
+color_ramp = SubResource("GradientTexture1D_water_ramp")
+light_color = Color(0.32, 0.78, 1, 1)
+light_energy = 0.85
+glow_intensity = 1.05
+particle_gradient = SubResource("Gradient_water_particle")
+override_particle_gravity = true
+particle_gravity_y = 240.0
+override_noise_turbulence = true
+noise_turbulence = 0.22

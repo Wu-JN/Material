@@ -8,7 +8,14 @@ uniform float ring_radius : hint_range(0.0, 2.5) = 0.0;
 uniform float band_width : hint_range(0.01, 0.4) = 0.11;
 uniform float refraction_strength : hint_range(0.0, 0.2) = 0.045;
 uniform float chromatic_shift : hint_range(0.0, 4.0) = 1.0;
-uniform float rim_boost : hint_range(0.0, 1.0) = 0.35;
+
+
+float hash11(float p) {
+	p = fract(p * 0.1031);
+	p *= p + 33.33;
+	p *= p + p;
+	return fract(p);
+}
 
 
 void fragment() {
@@ -19,7 +26,12 @@ void fragment() {
 	vec2 rel = snapped_uv - center_uv;
 	rel.x *= aspect;
 	float dist = length(rel);
-	float delta_r = dist - ring_radius;
+	float angle = atan(rel.y, rel.x);
+
+	// 离散扇区像素锯齿抖动，消除数学光滑圆环感
+	float sector = floor((angle + PI) / TAU * 40.0);
+	float jitter = (hash11(sector * 17.31 + floor(ring_radius * 24.0)) - 0.5) * 0.016;
+	float delta_r = dist - (ring_radius + jitter);
 
 	// 环带外直接硬裁剪，避免无意义采样与性能开销
 	if (abs(delta_r) > band_width || dist < 0.0001 || refraction_strength <= 0.0001) {
@@ -28,21 +40,22 @@ void fragment() {
 
 	float norm_t = delta_r / band_width; // -1..1
 	float wave = cos(norm_t * PI * 0.5);
-	float stepped_wave = floor(wave * 4.0) / 4.0;
+	float stepped_wave = floor(max(wave, 0.0) * 4.0) / 4.0;
+	if (stepped_wave <= 0.001) {
+		discard;
+	}
+
 	vec2 dir = vec2(rel.x / aspect, rel.y) / dist;
 
-	// 偏移量对齐整数像素网格，防止产生双线性模糊
+	// 偏移量对齐整数像素网格，防止产生双线性模糊（仅折射背景，不画灰白圆环）
 	vec2 raw_offset = dir * (norm_t * stepped_wave * refraction_strength);
 	vec2 pixel_offset = floor(raw_offset * safe_res + 0.5) / safe_res;
 	vec2 base_uv = clamp(snapped_uv + pixel_offset, vec2(0.0), vec2(1.0));
 
-	vec2 chroma_step = floor(dir * chromatic_shift + 0.5) / safe_res;
+	vec2 chroma_step = floor(dir * chromatic_shift * stepped_wave + 0.5) / safe_res;
 	float r_ch = texture(screen_texture, clamp(base_uv + chroma_step, vec2(0.0), vec2(1.0))).r;
 	float g_ch = texture(screen_texture, base_uv).g;
 	float b_ch = texture(screen_texture, clamp(base_uv - chroma_step, vec2(0.0), vec2(1.0))).b;
 
-	// 极薄的波峰亮边增强气浪可读性
-	float rim_mask = step(abs(norm_t), 0.22);
-	vec3 rim_col = vec3(1.0, 0.96, 0.86) * (rim_mask * rim_boost * stepped_wave);
-	COLOR = vec4(vec3(r_ch, g_ch, b_ch) + rim_col, 1.0);
+	COLOR = vec4(vec3(r_ch, g_ch, b_ch), 1.0);
 }

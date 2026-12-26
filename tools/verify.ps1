@@ -1,7 +1,8 @@
 param(
     [string]$GodotPath = 'E:\Antigrivaty\Godot\Godot_v4.8-stable_win64_console.exe',
     [switch]$Vulkan,
-    [int]$VulkanFrames = 140
+    [int]$VulkanFrames = 140,
+    [switch]$StrictLint
 )
 
 $ErrorActionPreference = 'Continue'
@@ -44,9 +45,9 @@ if (-not (Test-Path -LiteralPath $GodotPath)) {
 }
 
 Write-Host "=== 1. Static Path Checks ==="
-$excludedRegex = '\\\.(git|godot|agents)(\\|$)|\\(tools|docs)(\\|$)'
+$excludedRegex = '\\\.(git|godot|agents)(\\|$)|\\(tools|docs|records)(\\|$)'
 $codeFiles = Get-ChildItem -Path $ProjectRoot -Recurse -File | Where-Object {
-    $_.FullName -notmatch $excludedRegex -and $_.Extension -in @('.gd', '.tscn', '.godot', '.gdshader')
+    $_.FullName -notmatch $excludedRegex -and $_.Extension -in @('.gd', '.tscn', '.godot', '.gdshader', '.gdshaderinc')
 }
 
 $staleHits = $codeFiles | Select-String -Pattern 'res://(vfx|autoload|great_fireball)/'
@@ -103,6 +104,13 @@ foreach ($sf in $sceneFiles) {
     Invoke-GodotCheck -Label "scene $resPath" -GodotArgs @('--headless', '--path', $ProjectRoot, '--quit', $resPath)
 }
 Write-Host "  OK: All $($sceneFiles.Count) scenes loaded cleanly."
+
+Write-Host "=== 3.5. VFX Static & Scene Lint ==="
+$lintArgs = @('--headless', '--path', $ProjectRoot, '--script', 'res://tools/vfx_lint.gd')
+if ($StrictLint) {
+    $lintArgs += @('--', '--strict')
+}
+Invoke-GodotCheck -Label 'vfx_lint' -GodotArgs $lintArgs
 
 if ($Vulkan) {
     Write-Host "=== 4. Vulkan Forward+ Smoke Test ($VulkanFrames frames) ==="

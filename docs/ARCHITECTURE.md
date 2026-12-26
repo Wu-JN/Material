@@ -7,25 +7,29 @@
 - **引擎与入口**：Godot `4.8.stable`（Forward+），GDScript 2.0 静态类型；主场景 `res://effects/great_fireball/demo_stage.tscn`。
 - **分辨率与拉伸**：基准逻辑分辨率 `480x270`，`window/stretch/mode = "canvas_items"`，兼容 `Stretch Aspect = expand` 宽屏适配。
 - **物理层约定**（`project.godot`）：`Layer 1 = World`（地形/墙体、64 向遮挡射线与火星反弹）、`Layer 2 = Projectile`（火球投射物）、`Layer 3 = Enemy`（敌人）。
+- **渲染管线定位（最高准则）**：中大型技能与全屏大招坚定走 **Godot 4.8 Forward+ GPU Shader + `GPUParticles2D` + `ScreenVFXLayer` 屏幕后处理**；**严禁**引入运行时 CPU 逐像素软件光栅化（`Image.set_pixel` 每帧上传纹理）；高频小尺寸反馈特效仅在 `VFXPool` 契约层预留离线 `BAKED`（`AnimatedSprite2D` / `SpriteFrames`）接入位。
 - **像素美术硬约束**：所有采样器与节点显式锁定 `Nearest`；`Gradient` 用 `Constant` 硬切换；Shader 用 `discard` 硬裁剪；离屏 `SubViewport` 强制 `msaa_2d = Viewport.MSAA_DISABLED`。
+- **确定性与体积约束**：特效 Shader 禁止读取裸 `TIME`（统一使用 `anim_time` uniform）；`GPUParticles2D` 强制 `use_fixed_seed = true` 并经 `VFXSeed` 派生；单脚本建议 **≤ 500 行**。
 
 ## 2. 目录架构与完整文件 / UID 索引
 
 ```text
 Material/
 ├── .agents/                  # Agent 治理层（含空 .gdignore）
-│   └── rules/                # gdscript.md (*.gd) + docs-sync.md (always_on)
+│   ├── rules/                # gdscript.md (*.gd) + docs-sync.md (always_on)
+│   └── skills/vfx-craft/     # SKILL.md：GPU 像素特效开发与联系表自检工作流
 ├── docs/                     # 外置记忆层（含空 .gdignore）
-│   ├── ARCHITECTURE.md       # 本文件：长期静态架构与 UID 索引
-│   ├── TASKS.md              # 短期动态记忆：进度、待办、踩坑、模板
+│   ├── ARCHITECTURE.md       # 本文件：长期静态架构与 UID 索引（<=500 行）
+│   ├── TASKS.md              # 短期动态记忆：进度、待办、踩坑、模板（<=100 行）
 │   └── CHANGELOG.md          # 历史变更归档（按需查阅，启动不默认读取）
 ├── AGENTS.md                 # 根目录 Agent 总治理入口
 ├── project.godot             # 本地预览工程配置（移植时无需复制）
-├── common/                   # 全局通用基础设施（对象池 + 防斜像素容器 + 屏幕后处理 + 舞台导演器 + 模板）
+├── common/                   # 全局通用基础设施（对象池 + 防斜像素 + 后处理 + 导演器 + Shader 库 + 色板/种子/时序）
+│   └── stage_actor/          # 公共预览舞台角色（3D 投影骑士 + 弹簧稻草靶标，导出游戏时剔除）
 ├── effects/                  # 特效业务领域（垂直切片父目录）
 │   ├── great_fireball/       # 切片 1：豪火球之术
 │   └── explosion/            # 切片 2：爆裂魔法（伪 2.5D 四阶段演出）
-└── tools/                    # 自动化校验脚本（含 .gdignore）
+└── tools/                    # 自动化校验、Lint 与 Vulkan 联系表截帧工具（含 .gdignore）
 ```
 
 > **领域扩展约定**：所有新特效均放在 `effects/<snake_case>/`；后续若出现非特效领域（人物、动作、背景等），新增与 `effects/` 同级的根目录（如 `characters/`、`actions/`、`backgrounds/`），内部继续按功能垂直切片。各切片自包含其脚本、场景、Shader 或像素贴图/精灵表，保证整目录独立可移植。
@@ -42,18 +46,38 @@ Material/
 | `common/screen_vfx_layer.gd` | `ScreenVFXLayer` | `uid://d4kgt6i4i5q2` | 顶层屏幕后处理控制、世界坐标→`SCREEN_UV` 投影与 `reset_immediate()` 兜底 |
 | `common/impact_frame.gdshader` | Shader | `uid://b2krrllt1lias` | 全屏二值化黑白高对比度冲击帧 + 番剧集中线 + 极性反转 |
 | `common/shockwave.gdshader` | Shader | `uid://dtejleohh7bvy` | 基于 `hint_screen_texture` 的像素对齐径向空气折射波（含 R/B 色散） |
-| `common/vfx_stage_director.gd` | `VFXStageDirector` | `uid://cakwsmep00wym` | 通用舞台演出导演器（压暗/镜头缩放/整数震屏/真实时钟防卡死顿帧） |
-| `effects/great_fireball/great_fireball.tscn` | — | `uid://ccbg571agqv2k` | 火球主世界逻辑场景（`Area2D` + `PointLight2D` + `RemoteTransform2D`） |
-| `effects/great_fireball/great_fireball.gd` | `GreatFireball` | `uid://df43rbk8rid7t` | 状态机、碰撞、表面法线探测、64 向遮挡采样、火星生成、入池协议 |
-| `effects/great_fireball/great_fireball_visual.tscn` | — | `uid://6mpm8gkfsk6s` | 火球离屏纯视觉场景（`176x128` `ColorRect` + 5 组 `GPUParticles2D`） |
-| `effects/great_fireball/great_fireball_visual.gd` | `GreatFireballVisual` | `uid://bj7abmidqrbvd` | 驱动 Shader uniform 与半球爆炸粒子、4 步防拉丝激活 |
-| `effects/great_fireball/great_fireball.gdshader` | Shader | `uid://qh6rfc5nxy3r` | 零贴图火焰、16 FPS 抽帧、双层爆裂与 64 向极坐标遮挡裁剪 |
-| `effects/great_fireball/forging_spark.tscn` | — | `uid://c5bchd5mk6lne` | 独立物理火星场景（`CharacterBody2D` + 微型 `PointLight2D`） |
-| `effects/great_fireball/forging_spark.gd` | `ForgingSpark` | `uid://coao77pspq3pr` | 重力/阻力/弹性反弹物理、微亮脉冲、对象池协议 |
-| `effects/great_fireball/forging_spark_visual.tscn` | — | `uid://yrgkwm37akts` | 火星离屏纯视觉场景 |
-| `effects/great_fireball/forging_spark_visual.gd` | `ForgingSparkVisual` | `uid://bms72pfqcfrm4` | `_draw()` 绘制 `0.24s` 线性拖尾、V 字折线与 `5x5` 反弹星芒 |
-| `effects/great_fireball/demo_stage.tscn` | — | `uid://c3o2cwx1sqqgf` | 独立预览舞台（暗色场景、施法者剪影、可开关石墙、震屏） |
-| `effects/great_fireball/demo_stage.gd` | — | `uid://db72hjuhiv20p` | 对象池预热、`Space`/左键发射、`W` 开关石墙、整数像素震屏 |
+| `common/vfx_stage_director.gd` | `VFXStageDirector` | `uid://cakwsmep00wym` | 通用舞台演出导演器（压暗/镜头缩放/整数震屏/`trigger_hit_cue`/真实时钟防卡死顿帧） |
+| `common/pixel_vfx.gdshaderinc` | Shader Include | `uid://ckhgusxls2ojt` | 公共 GPU 像素 Shader 库（`pvfx_imod`/对齐/抽帧/噪声/`smin`/Bayer/软透/色板） |
+| `common/pixel_dither.gdshader` | Shader | `uid://dwxsboilart8s` | Color/Soft 标准材质（1-bit 硬裁 / 32 阶 Bayer 柔透 + 色板吸附 + HDR） |
+| `common/pixel_light.gdshader` | Shader | `uid://d3axaw55idim7` | Light 标准材质（`blend_add` + `light_strength` + 可选阶梯量化） |
+| `common/vfx_palettes.gd` | `VFXPalettes` | `uid://b6xj4ytgof8a0` | 22 组内置暗→亮像素色板、`fit()`、`Constant` 硬切 `Gradient`、HDR 1D 色表与 `to_vfx_palette()` |
+| `common/vfx_palette.gd` | `VfxPalette` | `uid://dwbi8qovt2ady` | 数据驱动换肤与元素风格 `Resource`（色阶/光源/HDR 泛光/粒子渐变/可选重力与湍流覆盖） |
+| `common/palettes/palette_fire.tres` / `palette_water.tres` | `VfxPalette` 预设 | `—` | 标准元素示例预设：赤红高发光负重力火焰、冰蓝低泛光正重力水流 |
+| `common/vfx_hit_cue.gd` | `VFXHitCue` | `uid://bumfo5oku3mmt` | 单次命中打击锚点资源（顿帧/震屏/推力/染色/音效相位 `tag`） |
+| `common/vfx_timing.gd` | `VFXTiming` | `uid://bu7vouokesk8s` | Act Timing 时序契约资源（`windup`/`duration`/`recovery`/`hits`） |
+| `common/vfx_seed.gd` | `VFXSeed` | `uid://bmly85bq7dvha` | 确定性随机种子派生与 `GPUParticles2D.use_fixed_seed` 锁定（含 `twin_of`） |
+| `common/stage_actor/knight_rig_solver.gd` | `KnightRigSolver` | `uid://cu72hrijr34g0` | 3D 投影骑士骨架 IK 解算器、12 FPS 轨道与 4 套常用动作预设 |
+| `common/stage_actor/knight_rig_weapons.gd` | `KnightRigWeapons` | `uid://hhr5w3lvcqlo` | 11 种骑士武器程序化像素光栅绘制器 |
+| `common/stage_actor/knight_rig_renderer.gd` | `KnightRigRenderer` | `uid://ua7jfg5pek` | 深度缓冲 4 阶平涂描边光栅器（静态缓存 + 树退出自动清理） |
+| `common/stage_actor/stage_knight_caster.tscn` / `.gd` | `StageKnightCaster` | `uid://cai3gr63w03lr` | 公共预览舞台施法者（残影/朝向/关节世界坐标；导出剔除） |
+| `common/stage_actor/stage_target_dummy.tscn` / `.gd` | `StageTargetDummy` | `uid://6j0hxwn3ntbm` | 公共预览舞台 Layer 3 弹簧稻草靶标（7 元素染色/稻草迸溅；导出剔除） |
+| `tools/capture_contact_sheet.gd` / `render_sheet.ps1` | Tool | `—` | Vulkan `--fixed-fps` 多帧关键帧联系表截帧工具（输出 `records/`） |
+| `tools/vfx_lint.gd` | Tool | `—` | Headless 静态与场景 VFX Lint（禁裸 `TIME`/种子/`MSAA`/过滤/预算/500 行） |
+| `effects/great_fireball/great_fireball.tscn` | — | `uid://ccbg571agqv2k` | 火球主世界逻辑场景（`Area2D` + `PointLight2D` + `RemoteTransform2D`，绑定默认时序与色板） |
+| `effects/great_fireball/great_fireball.gd` | `GreatFireball` | `uid://df43rbk8rid7t` | 状态机、碰撞、`VFXTiming`/`hit_cue_requested`、`VFXSeed`、`VfxPalette`、`_activation_gen` 入池协议 |
+| `effects/great_fireball/great_fireball_impact.gd` | `GreatFireballImpact` | `uid://dv4o1lc8kk3p1` | 碰撞排除、表面探测、64 向遮挡、调色板色阶采样与确定性火星生成 |
+| `effects/great_fireball/great_fireball_timing.tres` | `VFXTiming` 预设 | `—` | 豪火球前摇/爆发/后摇时序与 `cast`/`impact` 打击锚点资源 |
+| `effects/great_fireball/great_fireball_visual.tscn` | — | `uid://6mpm8gkfsk6s` | 离屏分层视觉（`ColorLayer` Soft/Mix + `LightLayer` Add 与 3 组 `twin_of` 粒子，全锁固定种子） |
+| `effects/great_fireball/great_fireball_visual.gd` | `GreatFireballVisual` | `uid://bj7abmidqrbvd` | `apply_palette()`（Color 锁 `hdr_scale=1.0`）、`VFXSeed`、`anim_time` 驱动与 4 步防拉丝激活 |
+| `effects/great_fireball/great_fireball_field.gdshaderinc` | Shader Include | `uid://haganu1ljdg4` | 共享像素 SDF、流线/爆裂温度场与 `noise_turbulence` 调制函数 |
+| `effects/great_fireball/great_fireball.gdshader` | Shader | `uid://qh6rfc5nxy3r` | Color 层（Mix、`pixel_vfx.gdshaderinc`、`anim_time`、`color_ramp`、Bayer 抖动消散、64 向遮挡） |
+| `effects/great_fireball/great_fireball_light.gdshader` | Shader | `uid://dws84bkgtgu0j` | Light 层（`blend_add` + 64 向遮挡 + 仅高温核心/激波亮边/命中闪光） |
+| `effects/great_fireball/forging_spark.tscn` | — | `uid://c5bchd5mk6lne` | 独立物理火星/水珠场景（`CharacterBody2D` + 微型 `PointLight2D` + 默认色板） |
+| `effects/great_fireball/forging_spark.gd` | `ForgingSpark` | `uid://coao77pspq3pr` | 元素重力联动、阻力/确定性弹性反弹、色板光色冷却、对象池协议 |
+| `effects/great_fireball/forging_spark_visual.tscn` | — | `uid://yrgkwm37akts` | 火星/水珠离屏纯视觉场景（Mix 主层 + `SparkLightOverlay` Add 高光层） |
+| `effects/great_fireball/forging_spark_visual.gd` | `ForgingSparkVisual` | `uid://bms72pfqcfrm4` | `apply_palette()` 分离绘制 `0.24s` Mix 像素拖尾与 Add 火头/反弹 `5x5` 十字星芒 |
+| `effects/great_fireball/demo_stage.tscn` | — | `uid://c3o2cwx1sqqgf` | 独立预览舞台（`WorldEnvironment` Glow、`StageKnightCaster`、`StageTargetDummy`、`VFXStageDirector`） |
+| `effects/great_fireball/demo_stage.gd` | — | `uid://db72hjuhiv20p` | 对象池预热、`SubViewport` HDR、`Space`/左键发射、`Tab` 火/水热切、`W` 开关标靶 |
 | `effects/explosion/explosion.tscn` | — | `—` | 爆裂魔法主世界逻辑场景（`DamageArea` + 双 `PointLight2D` + `ScreenVFXLayer`） |
 | `effects/explosion/explosion_logic.gd` | `ExplosionLogic` | `uid://dvdusq1l7ihjp` | 4 阶段确定性状态机（5.5s）、引爆帧瞬时 `intersect_shape` 判定与舞台信号发射 |
 | `effects/explosion/explosion_visual.tscn` | — | `—` | 爆裂魔法离屏纯视觉场景（5 层 2.5D 魔法阵、火柱、穹顶、弹坑、4 组粒子） |
@@ -71,17 +95,22 @@ Material/
   - 按 `PackedScene` 分桶管理休眠节点；新增特效无需改池代码。
   - 容器注册：`register_vfx_root(vfx_root)` / `register_world_root(world_root)`，绑定 `tree_exiting`（`CONNECT_ONE_SHOT`）自动切图清理。
   - API：`prewarm(scene, count, is_visual)`、`spawn_visual(scene, pos, rot, params)`、`spawn_paired(logic_scene, visual_scene, pos, dir, params)`、`recycle(node)`（`_in_pool` 幂等保护）、`get_pool_count(scene)`。
-  - 鸭子类型入池协议：`signal pool_finished(node)`、`activate_from_pool(data: Dictionary)`、`deactivate_to_pool()`。
+  - **标准出池 `params` 约定键**：`seed` / `take`、`palette`（推荐 `VfxPalette`，兼容 `PackedColorArray` / `palette_preset`）、`light_scale`、`flip`、`speed_scale`、`target_parent`（支持双层 `PixelVFXLayer` 同场景分桶池化，`_acquire` 按父节点精确匹配不误弃存活兄弟节点）。
+  - **离线 `BAKED` 预留位**：高频小尺寸特效可用 `Node2D` + `AnimatedSprite2D`（可选 Color/Light 双层 `.res` `SpriteFrames`、`centered=false`、`offset=-pivot`、`Nearest`）按鸭子类型接入 `spawn_visual()`。
+  - 鸭子类型入池协议：`signal pool_finished(node)`、`activate_from_pool(data: Dictionary)`、`deactivate_to_pool()`、`apply_palette(palette: VfxPalette)`（可选，传 `null` 回退默认配色防复用串色）。
 - **`PixelVFXLayer`（`common/pixel_vfx_layer.gd`）**：`CanvasLayer (process_priority=100)`，自动入组 `&"pixel_vfx_layer"`，监听 `size_changed` 动态同步偶数尺寸 `SubViewport` 并 `1:1` 居中放置 `DisplayRect`；`register_as_default_pool_root == true` 时自动注册 `vfx_root`。另提供兼容非池化接口 `spawn_vfx(scene, world_pos, rot)`。
 - **`PixelVFXWrapper`（`common/pixel_vfx_wrapper.gd`）**：局部 `128x128` 离屏容器，支持参与主世界 Y-Sort / Z-Index，接口 `spawn_local_vfx(scene)`。
 - **`HitSparkVFX`（`common/hit_spark_vfx.gd`）**：继承 `GPUParticles2D`，用 `_process(delta)` 浮点倒计时等待 `lifetime / speed_scale + extra_tail_margin` 后回池。
 - **`ScreenVFXLayer`（`common/screen_vfx_layer.tscn` / `.gd`）**：主视口顶层 `CanvasLayer (layer=50)`，必须在主视口高于 `PixelVFXLayer` 挂载，确保 `hint_screen_texture` 完整采样主世界 + 特效层合成画面；管理二值化冲击帧、白闪与像素对齐径向折射波，入池/打断/离树必须调用 `reset_immediate()` 显式隐藏。
-- **`VFXStageDirector`（`common/vfx_stage_director.gd`）**：非 Autoload 轻量节点（`process_priority = 0`，早于 `PixelVFXLayer` 的 `100`）；`bind_vfx_signals(source)` 按鸭子类型判重绑定 `atmosphere_darken_requested`、`camera_zoom_requested`、`camera_shake_requested`、`hitstop_requested`（基于 `Time.get_ticks_usec()` 真实挂钟防卡死）与 `reset_environment_requested`。
+- **`VFXStageDirector`（`common/vfx_stage_director.gd`）**：非 Autoload 轻量节点（`process_priority = 0`，早于 `PixelVFXLayer` 的 `100`）；`bind_vfx_signals(source)` 按鸭子类型判重绑定 `atmosphere_darken_requested`、`camera_zoom_requested`、`camera_shake_requested`、`hitstop_requested`（基于 `Time.get_ticks_usec()` 真实挂钟防卡死）、`hit_cue_requested`（直连 `trigger_hit_cue(cue)`）与 `reset_environment_requested`；支持 `deterministic_shake_seed` 锁定震屏复现。
+- **Color/Soft/Light 三层标准材质与 Shader 库（`common/pixel_vfx.gdshaderinc` + `pixel_dither.gdshader` + `pixel_light.gdshader`）**：Color 层 4×4 Bayer 1-bit 硬裁 + 色板吸附；Soft 层 `translucent=true` 32 阶 Bayer 柔透（杜绝棋盘格假烟）；Light 层 `blend_add` 叠加发光。
+- **色板 / 种子 / 时序契约（`VfxPalette` / `VFXPalettes` / `VFXSeed` / `VFXTiming` + `VFXHitCue`）**：`VfxPalette` 为数据驱动换肤 `Resource`（`color_ramp` / `light_color` / `light_energy` / `glow_intensity` / `particle_gradient` + 可选 `particle_gravity_y` / `noise_turbulence`），示例预设存于 `common/palettes/`（`palette_fire.tres` / `palette_water.tres`），**严禁在具体技能 Shader 中写死 RGB 色值**；`VFXPalettes` 提供 22 组预设及 `to_vfx_palette()` 桥接；`VFXSeed` 统一派生并支持 `&"twin_of"` 光晕孪生同种子；`VFXTiming` 声明前摇/主体/后摇/打击锚点并预留 `VFXHitCue.tag` 音效相位标识。
+- **公共预览角色（`common/stage_actor/`）**：`StageKnightCaster` 与 `StageTargetDummy`（Layer 3）专供 `demo_stage.tscn` 复用调试，正式导出时随 `demo_stage.*` 一并剔除。
 
-### 3.2 `effects/great_fireball/` 豪火球之术
-- **逻辑侧（主世界）**：`GreatFireball`（`Area2D`，`layer=2, mask=5`）与 `ForgingSpark`（`CharacterBody2D`，`layer=0, mask=1`）。对外信号：`exploded(hit_position, hit_target)`、`bounced(bounce_pos, normal)`。
-- **视觉侧（`PixelVFXLayer.VFXRoot`）**：`GreatFireballVisual` 与 `ForgingSparkVisual`，无碰撞无光源，仅负责渲染；`GreatFireballVisual` 按 4 步顺序激活防止世界坐标粒子拉丝。
-- **双路径兼容**：支持 `VFXPool.spawn_paired` 池化复用与单独 `F6` 打开 `.tscn` 预览（`_pool_managed == false` 时触发 `auto_launch` 并回退为本地子节点模式）。
+### 3.2 `effects/great_fireball/` 豪火球之术（GPU 数据驱动元素投射物样板）
+- **逻辑侧（主世界）**：`GreatFireball`（`Area2D`，`layer=2, mask=5`）、`GreatFireballImpact` 辅助类与 `ForgingSpark`（`CharacterBody2D`，`layer=0, mask=1`）。对外信号：`exploded(hit_position, hit_target)`、`hit_cue_requested(cue: VFXHitCue)`（直连 `VFXStageDirector`）、`bounced(bounce_pos, normal)`。
+- **视觉侧（`PixelVFXLayer.VFXRoot`）**：`GreatFireballVisual` 与 `ForgingSparkVisual` 严格拆分 `ColorLayer`（Soft 32 阶柔透烟雾 + Mix 主体，`hdr_scale=1.0`）与 `LightLayer`（`blend_add` 高温核心/命中闪光 + 3 组同种子 `twin_of` Light Twin 粒子 / `SparkLightOverlay`），按 4 步防拉丝顺序激活。
+- **契约与可扩展性**：接入 `VFXTiming`（`great_fireball_timing.tres`）、全链路 `VFXSeed`（逻辑 RNG + Shader `seed_offset` + 8 组锁种子粒子）、`VfxPalette` 数据驱动换肤（零硬编码 RGB、动态 `ramp_steps`、元素重力/湍流覆盖，支持火/水及后续雷/光/毒等 `.tres` 零代码切换，传 `null` 复原默认防串色）；支持 `VFXPool.spawn_paired` 复用与单独 `F6` 预览。
 
 ### 3.3 `effects/explosion/` 爆裂魔法
 - **三层分离与单实例复用**：逻辑侧 `ExplosionLogic`（`DamageArea` + 双 `PointLight2D` + 主视口 `ScreenVFXLayer`）、视觉侧 `ExplosionVisual`（`PixelVFXLayer.VFXRoot`）、演示舞台 `demo_stage.tscn`（`VFXPool` 预热 1/1 复用）。
@@ -132,6 +161,14 @@ vfx_root / world_root 触发 tree_exiting
 | 8 | `call_deferred` + 浮点倒计时 | 避免物理回调报错与 `await` 协程悬空 | 禁在物理回调同步造物理体 |
 | 9 | `ScreenVFXLayer` 主视口 `layer = 50` 显式隐藏 | `hint_screen_texture` 仅采样当前视口；`CanvasLayer.visible` 不受父 `Node2D` 联动 | 禁放入离屏 `SubViewport` 或漏调 `reset_immediate()` |
 | 10 | `VFXStageDirector` 鸭子类型信号 + 真实挂钟顿帧 | 解耦跨项目舞台控制，杜绝 `Engine.time_scale` 极小导致协程卡死 | 禁新增多余 Autoload 或用 `create_timer` 计顿帧 |
+| 11 | GPU-First 拒运行时 CPU 光栅化与多独立视口 | CPU `LIVE` 逐像素慢 ~21 倍且失 HDR；每实例 `SubViewport` 帧缓冲开销暴涨 | 禁引入每帧 `Image.set_pixel` 主力引擎；跨屏特效禁塞小画布 |
+| 12 | Color / Soft / Light 三层材质 + Light Twin | 区分硬边像素、32 阶柔透烟雾与加法光晕，杜绝棋盘格假烟与色带 | 烟尘禁走 1-bit 硬抖动；Light 层慎防 HDR 过曝洗白 |
+| 13 | 显式 `anim_time` + `VFXSeed` 确定性 | 顿帧时 Shader 严格定格，同 `seed`/`take` 联系表 100% 可复现 | 新/重构 Shader 禁读裸 `TIME`；粒子必开 `use_fixed_seed` |
+| 14 | `VFXTiming` 时序解耦 + `common/stage_actor/` 隔离 | 统一前摇/命中/后摇锚点与调试施法者/靶标，音频禁入离屏视口 | 导出游戏时剔除 `common/stage_actor/`；`AudioStreamPlayer2D` 留主世界 |
+| 15 | `VfxPalette` 数据驱动换肤与鸭子类型 `apply_palette()` | 替换单个 `.tres` 即可切换元素色阶、光感、HDR 与粒子重力/湍流，保持零继承 | **严禁在技能 Shader 中写死 RGB**；`apply_palette(null)` 须复原默认防池串色 |
 
-- **跨项目移植（不复制 `project.godot`）**：复制目标切片（剔除 `demo_stage.*`/`README.md`）与 `common/` → 注册 Autoload `VFXPool = res://common/vfx_pool.gd` → 重开工程重建 UID → 对齐物理层（`GreatFireball`: layer=2/mask=5/遮挡查 1；`ForgingSpark`: layer=0/mask=1）→ 确保场景有适当暗背景。
-- **验证命令（PowerShell 5.1）**：`powershell -ExecutionPolicy Bypass -File tools\verify.ps1`（渲染/Shader/粒子/遮挡/对象池/路径改动追加 `-Vulkan`）。
+- **跨项目移植（不复制 `project.godot`）**：复制目标切片（剔除 `demo_stage.*`/`README.md`）与 `common/`（**剔除 `common/stage_actor/`**）→ 注册 Autoload `VFXPool = res://common/vfx_pool.gd` → 重开工程重建 UID → 对齐物理层（`GreatFireball`: layer=2/mask=5/遮挡查 1；`ForgingSpark`: layer=0/mask=1）→ 确保场景有适当暗背景。
+- **验证与视觉自检命令（PowerShell 5.1）**：
+  - 常规 / Vulkan 校验：`powershell -ExecutionPolicy Bypass -File tools\verify.ps1 -Vulkan`（新/重构切片加 `-StrictLint`）
+  - 多帧联系表截帧：`powershell -ExecutionPolicy Bypass -File tools\render_sheet.ps1 -Scene res://effects/<name>/demo_stage.tscn -Duration 2.0 -Frames 12 -Zoom 2`
+  - 开发工艺规范：开工前必读 `.agents/skills/vfx-craft/SKILL.md`（`Draft -> Render -> Look -> Refine`）。

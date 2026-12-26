@@ -1,161 +1,197 @@
 shader_type canvas_item;
+render_mode blend_add;
 
-// 极坐标程序化像素风魔法阵 / 地面冲击波环 / 奇点星芒 Shader
-// pattern_mode: 0 = 魔法阵, 1 = 地面冲击波气浪环, 2 = 纯白奇点星芒
+// LightLayer (Add): refined arcane pixel magic circles, shockwave ring & singularity star.
+// pattern_mode: 0 = magic circle (3x3 pixel glyph runes + vertex diamonds),
+//               1 = thin pressure ring + radial energy streaks,
+//               2 = white-hot singularity star.
+#include "res://common/pixel_vfx.gdshaderinc"
+
+uniform sampler2D color_ramp : filter_nearest, repeat_disable;
 uniform int pattern_mode : hint_range(0, 2) = 0;
-uniform float pixel_res : hint_range(16.0, 256.0) = 128.0;
+uniform float pixel_res : hint_range(16.0, 384.0) = 128.0;
 uniform float anim_time = 0.0;
 uniform float unfurl_progress : hint_range(0.0, 1.0) = 1.0;
 uniform float collapse_progress : hint_range(0.0, 1.0) = 0.0;
 uniform float dissolve_progress : hint_range(0.0, 1.0) = 0.0;
 
 uniform float ring_radius : hint_range(0.0, 1.0) = 0.45;
-uniform float ring_width : hint_range(0.01, 0.35) = 0.09;
+uniform float ring_width : hint_range(0.01, 0.35) = 0.07;
 uniform int tick_count : hint_range(4, 64) = 24;
 uniform int polygon_sides : hint_range(3, 12) = 6;
 uniform float pulse_speed = 5.0;
-uniform float hdr_boost : hint_range(0.5, 4.0) = 1.8;
+uniform float seed_offset = 0.0;
 
-uniform vec3 color_outer = vec3(1.15, 0.14, 0.08);
-uniform vec3 color_inner = vec3(1.35, 0.68, 0.12);
-uniform vec3 color_hot = vec3(1.5, 1.35, 0.85);
+uniform float glow_intensity : hint_range(0.0, 6.0) = 2.0;
+uniform float light_strength : hint_range(0.0, 4.0) = 0.62;
+uniform float layer_hdr_mult : hint_range(0.1, 4.0) = 1.0;
 
-// 扩展位：开启后可用外部黑白像素贴图替代程序化魔法阵图形，同时保留全部 HDR 脉冲/坍缩/消散逻辑
+// Extension slot: replace procedural rune graphic with custom monochrome pixel mask.
 uniform bool use_custom_mask = false;
 uniform sampler2D custom_mask_tex : filter_nearest, repeat_disable, hint_default_white;
 
-
-float hash21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
-
-
-// 正多边形径向距离比（用于硬朗内接几何星纹）
-float polygon_sdf(vec2 p, float radius, int sides, float rot) {
+float mc_polygon_sdf(vec2 p, float radius, int sides, float rot) {
 	float angle = atan(p.y, p.x) + rot;
 	float sector = TAU / float(max(sides, 3));
 	float d = cos(floor(0.5 + angle / sector) * sector - angle) * length(p);
 	return d - radius;
 }
 
-
-float band_mask(float dist, float target, float half_w) {
+float mc_band_mask(float dist, float target, float half_w) {
 	return step(abs(dist - target), half_w);
 }
 
+// 3x3 miniature pixel glyph stroke rune inside an angular sector band.
+float mc_pixel_rune(float norm_a, float cr, float r_min, float r_max, float sectors, float seed_val) {
+	float in_band = step(r_min, cr) * step(cr, r_max);
+	if (in_band < 0.5) {
+		return 0.0;
+	}
+	float sec = floor(norm_a * sectors);
+	float u = fract(norm_a * sectors);
+	float v = (cr - r_min) / max(r_max - r_min, 0.001);
+	if (u < 0.14 || u > 0.86 || v < 0.12 || v > 0.88) {
+		return 0.0;
+	}
+	float gu = floor(((u - 0.14) / 0.72) * 3.0);
+	float gv = floor(((v - 0.12) / 0.76) * 3.0);
+	float h = pvfx_hash21(vec2(sec * 7.3 + gu, gv * 11.1 + seed_val));
+	// Center spine keeps glyphs connected like carved arcane runes.
+	float spine = step(abs(gu - 1.0), 0.1) * step(0.28, pvfx_hash21(vec2(sec, seed_val + 4.3)));
+	return max(step(0.52, h), spine * step(0.45, h));
+}
 
 void fragment() {
+	if (dissolve_progress >= 0.999) {
+		discard;
+	}
 	float res = max(pixel_res, 16.0);
-	vec2 snapped_uv = (floor(UV * res) + 0.5) / res;
+	vec2 snapped_uv = pvfx_snap_uv(UV, vec2(res));
 	vec2 p = snapped_uv * 2.0 - 1.0;
 	float r = length(p);
 	float angle = atan(p.y, p.x);
 
-	if (dissolve_progress >= 0.999) {
-		discard;
-	}
+	vec3 col_outer = pvfx_sample_ramp(color_ramp, 0.34, 5);
+	vec3 col_inner = pvfx_sample_ramp(color_ramp, 0.68, 5);
+	vec3 col_hot = pvfx_sample_ramp(color_ramp, 0.96, 5);
+	float gain = max(glow_intensity, 0.4) * light_strength * layer_hdr_mult;
 
-	// 模式 2：中心极小超亮纯白奇点星芒
 	if (pattern_mode == 2) {
-		float pulse = 0.88 + 0.12 * sin(anim_time * 38.0);
-		float core = step(r, 0.24 * pulse);
-		float cross_h = step(abs(p.y), 0.065) * step(abs(p.x), 0.92 * pulse);
-		float cross_v = step(abs(p.x), 0.065) * step(abs(p.y), 0.92 * pulse);
-		float diamond = step(abs(p.x) + abs(p.y), 0.42 * pulse);
-		float mask = max(max(core, diamond), max(cross_h, cross_v));
+		// Singularity star: crisp diamond + razor cross + palette-tinted white core.
+		float pulse = 0.88 + 0.12 * sin(pvfx_step_time(anim_time, 16.0) * 38.0);
+		float core = step(r, 0.22 * pulse);
+		float cross_h = step(abs(p.y), 0.055) * step(abs(p.x), 0.94 * pulse);
+		float cross_v = step(abs(p.x), 0.055) * step(abs(p.y), 0.94 * pulse);
+		float diag = step(abs(abs(p.x) - abs(p.y)), 0.05) * step(r, 0.56 * pulse);
+		float diamond = step(abs(p.x) + abs(p.y), 0.38 * pulse);
+		float mask = max(max(core, diamond), max(diag, max(cross_h, cross_v)));
 		if (mask < 0.5) {
 			discard;
 		}
-		vec3 col = mix(color_inner * 1.4, vec3(2.8, 2.75, 2.55), max(core, step(abs(p.x) + abs(p.y), 0.22)));
-		COLOR = vec4(col * hdr_boost * 0.85, 1.0);
+		float hot_core = max(core, step(abs(p.x) + abs(p.y), 0.20));
+		vec3 star_col = mix(col_inner, mix(col_hot, vec3(1.0), 0.55), hot_core);
+		COLOR = vec4(star_col * max(glow_intensity, 1.0) * light_strength * layer_hdr_mult, 1.0);
 	} else if (pattern_mode == 1) {
-		// 模式 1：地面高速扩散椭圆冲击波气浪环
-		float noise = hash21(vec2(floor((angle + PI) / TAU * 48.0), floor(ring_radius * 24.0)));
-		float jitter = (noise - 0.5) * 0.045;
-		float lead_band = band_mask(r + jitter, ring_radius, ring_width * 0.55);
-		float trail_band = band_mask(r - jitter * 0.6, max(ring_radius - ring_width * 1.15, 0.0), ring_width * 0.36);
+		// Crisp thin leading pressure ring + broken radial speed streaks (16 FPS).
+		float step_t = pvfx_step_time(anim_time, 16.0);
+		float norm_a = (angle + PI) / TAU;
+		float coarse_sec = floor(norm_a * 32.0);
+		float fine_sec = floor(norm_a * 72.0);
+		float coarse_jag = (pvfx_hash21(vec2(coarse_sec, floor(step_t * 8.0) + 1.7 + seed_offset)) - 0.5) * 0.06;
+		float fine_jag = (pvfx_hash21(vec2(fine_sec, floor(ring_radius * 28.0) + 9.3 + seed_offset)) - 0.5) * 0.032;
+		float jitter = coarse_jag + fine_jag;
 
-		// 噪声缺口与消散侵蚀
-		float notch = step(dissolve_progress * 0.95, hash21(floor(snapped_uv * res * 0.5)) * 0.85 + 0.15);
-		float alpha_mask = max(lead_band, trail_band) * notch;
-		if (alpha_mask < 0.5 || r > 0.99) {
+		float lead_band = mc_band_mask(r + jitter, ring_radius, ring_width * 0.32);
+		float echo_band = mc_band_mask(r - jitter * 0.6, max(ring_radius - ring_width * 1.35, 0.0), ring_width * 0.16);
+		float streak_phase = abs(fract(norm_a * 28.0) - 0.5);
+		float streak_keep = step(0.60, pvfx_hash21(vec2(floor(norm_a * 28.0), floor(step_t * 12.0) + 2.1 + seed_offset)));
+		float streaks = step(streak_phase, 0.08) * streak_keep * step(max(ring_radius - ring_width * 2.2, 0.0), r) * step(r, ring_radius - ring_width * 0.35);
+
+		float gap_hash = pvfx_hash21(vec2(coarse_sec * 1.9, floor(step_t * 10.0) + 4.1 + seed_offset));
+		float sector_gap = step(dissolve_progress * 0.78, gap_hash);
+		float notch = step(dissolve_progress * 0.90, pvfx_hash21(floor(snapped_uv * res * 0.5) + vec2(seed_offset, seed_offset * 0.37)) * 0.85 + 0.15);
+		if (max(max(lead_band, echo_band), streaks) * notch * sector_gap < 0.5 || r > 0.99) {
 			discard;
 		}
-
-		vec3 wave_col = trail_band > 0.5 ? color_outer : mix(color_inner, color_hot, step(abs(r + jitter - ring_radius), ring_width * 0.25));
-		COLOR = vec4(wave_col * hdr_boost, 1.0);
+		vec3 wave_col = lead_band > 0.5
+			? mix(col_inner, col_hot, step(abs(r + jitter - ring_radius), ring_width * 0.14))
+			: col_outer;
+		COLOR = vec4(wave_col * gain, 1.0);
 	} else {
-		// 模式 0：多层极坐标程序化魔法阵
+		// High-precision multi-layer arcane magic circle.
 		float collapse_scale = max(1.0 - collapse_progress * 0.84, 0.16);
 		vec2 cp = p / collapse_scale;
 		float cr = length(cp);
 		float ca = atan(cp.y, cp.x);
 		float norm_a = (ca + PI) / TAU;
-
 		if (cr > 0.98) {
 			discard;
 		}
 
 		float draw_mask = 0.0;
 		float hot_mask = 0.0;
-
 		if (use_custom_mask) {
 			vec2 mask_uv = cp * 0.5 + 0.5;
 			if (mask_uv.x < 0.0 || mask_uv.x > 1.0 || mask_uv.y < 0.0 || mask_uv.y > 1.0) {
 				discard;
 			}
-			float tex_luma = dot(texture(custom_mask_tex, mask_uv).rgb, vec3(0.299, 0.587, 0.114));
-			float tex_alpha = texture(custom_mask_tex, mask_uv).a;
-			draw_mask = step(0.45, tex_luma * tex_alpha);
-			hot_mask = step(0.78, tex_luma * tex_alpha);
+			vec4 tex_c = texture(custom_mask_tex, mask_uv);
+			float tex_val = dot(tex_c.rgb, vec3(0.299, 0.587, 0.114)) * tex_c.a;
+			draw_mask = step(0.45, tex_val);
+			hot_mask = step(0.78, tex_val);
 		} else {
-			// 外圈双同心硬环 + 中内环
-			float ring_outer = band_mask(cr, 0.91, 0.028);
-			float ring_sub = band_mask(cr, 0.80, 0.018);
-			float ring_mid = band_mask(cr, 0.61, 0.024);
-			float ring_in = band_mask(cr, 0.36, 0.018);
-			float ring_core = band_mask(cr, 0.15, 0.020);
+			// Thinner, crisp concentric arcane rings.
+			float ring_outer = mc_band_mask(cr, 0.93, 0.017);
+			float ring_sub = mc_band_mask(cr, 0.82, 0.013);
+			float ring_mid = mc_band_mask(cr, 0.62, 0.016);
+			float ring_in = mc_band_mask(cr, 0.37, 0.013);
+			float ring_core = mc_band_mask(cr, 0.15, 0.014);
 
-			// 外环径向刻度线
+			// Delicate outer compass ticks + inner micro-ticks.
 			float tick_phase = abs(fract(norm_a * float(max(tick_count, 4))) - 0.5);
-			float ticks = step(tick_phase, 0.09) * step(0.80, cr) * step(cr, 0.91);
+			float ticks = step(tick_phase, 0.06) * step(0.82, cr) * step(cr, 0.93);
+			float inner_tick = step(abs(fract(norm_a * 16.0) - 0.5), 0.05) * step(0.37, cr) * step(cr, 0.44);
 
-			// 伪符文块环（硬朗像素断续刻痕）
-			float rune_idx = floor(norm_a * 32.0);
-			float rune_h = hash21(vec2(rune_idx, 3.7));
-			float rune_p = abs(fract(norm_a * 32.0) - 0.5);
-			float runes = step(0.32, rune_h) * step(rune_p, 0.28) * step(0.64, cr) * step(cr, 0.77);
+			// 2-tier procedural 3x3 pixel glyph runes.
+			float outer_runes = mc_pixel_rune(norm_a, cr, 0.65, 0.79, 28.0, 3.7 + seed_offset);
+			float inner_runes = mc_pixel_rune(norm_a, cr, 0.46, 0.57, 16.0, 19.3 + seed_offset);
 
-			// 内接正反双多边形 / 六芒星 SDF
-			float poly_a = abs(polygon_sdf(cp, 0.58, polygon_sides, 0.0));
-			float poly_b = abs(polygon_sdf(cp, 0.58, polygon_sides, PI / float(max(polygon_sides, 3))));
-			float hexagram = max(step(poly_a, 0.024), step(poly_b, 0.024));
+			// Razor double nested star-polygons.
+			float sides_f = float(max(polygon_sides, 3));
+			float poly_a = abs(mc_polygon_sdf(cp, 0.59, polygon_sides, 0.0));
+			float poly_b = abs(mc_polygon_sdf(cp, 0.59, polygon_sides, PI / sides_f));
+			float hexagram = max(step(poly_a, 0.015), step(poly_b, 0.015));
 
-			// 十字辅助基准线
-			float spoke_phase = abs(fract(norm_a * 4.0) - 0.5);
-			float spokes = step(spoke_phase, 0.03) * step(0.15, cr) * step(cr, 0.61);
+			// Luminous diamond corner nodes at star vertices.
+			float v_sec = TAU / sides_f;
+			float v_ang_a = floor((ca + v_sec * 0.5) / v_sec) * v_sec;
+			float v_ang_b = v_ang_a + v_sec * 0.5;
+			vec2 va = vec2(cos(v_ang_a), sin(v_ang_a)) * 0.61;
+			vec2 vb = vec2(cos(v_ang_b), sin(v_ang_b)) * 0.61;
+			float v_node_a = step(abs(cp.x - va.x) + abs(cp.y - va.y), 0.065);
+			float v_node_b = step(abs(cp.x - vb.x) + abs(cp.y - vb.y), 0.052);
+			float v_nodes = max(v_node_a, v_node_b);
+
+			float spokes = step(abs(fract(norm_a * sides_f) - 0.5), 0.020) * step(0.15, cr) * step(cr, 0.62);
 
 			draw_mask = max(max(ring_outer, ring_sub), max(ring_mid, max(ring_in, ring_core)));
-			draw_mask = max(draw_mask, max(ticks, max(runes, max(hexagram, spokes))));
-			hot_mask = max(max(ring_core, hexagram * step(cr, 0.52)), ring_mid * 0.8);
+			draw_mask = max(draw_mask, max(max(ticks, inner_tick), max(outer_runes, inner_runes)));
+			draw_mask = max(draw_mask, max(hexagram, max(v_nodes, spokes)));
+			hot_mask = max(max(ring_core, v_nodes), max(hexagram * step(cr, 0.50), inner_runes * 0.72));
 		}
 
-		// 展开进度（自中心向外硬裁剪）与噪声消散
 		float unfurl_gate = step(cr, max(unfurl_progress * 1.04, 0.01));
-		float dither = hash21(floor(snapped_uv * res * 0.5));
+		float dither = pvfx_hash21(floor(snapped_uv * res * 0.5) + vec2(seed_offset, seed_offset * 0.37));
 		float dissolve_gate = step(dissolve_progress, dither * 0.92 + 0.04);
-
 		if (draw_mask < 0.5 || unfurl_gate < 0.5 || dissolve_gate < 0.5) {
 			discard;
 		}
 
-		// 脉冲辉光波（HDR 赤红 -> 金橙 -> 炽白）
-		float pulse = 0.80 + 0.26 * sin(anim_time * pulse_speed - cr * 8.0);
-		float collapse_flare = 1.0 + collapse_progress * 1.45;
-		vec3 base_col = mix(color_outer, color_inner, step(cr, 0.72));
-		base_col = mix(base_col, color_hot, max(step(0.65, hot_mask), step(0.68, collapse_progress)));
-		COLOR = vec4(base_col * pulse * hdr_boost * collapse_flare, 1.0);
+		float step_t = pvfx_step_time(anim_time, 16.0);
+		float pulse = 0.84 + 0.22 * floor((0.5 + 0.5 * sin(step_t * pulse_speed - cr * 8.0)) * 3.0) / 3.0;
+		float collapse_flare = 1.0 + collapse_progress * 1.15;
+		vec3 base_col = mix(col_outer, col_inner, step(cr, 0.74));
+		base_col = mix(base_col, col_hot, max(step(0.65, hot_mask), step(0.68, collapse_progress)));
+		COLOR = vec4(base_col * pulse * gain * collapse_flare, 1.0);
 	}
 }

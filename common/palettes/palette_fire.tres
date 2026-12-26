@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="VfxPalette" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://common/vfx_palette.gd" id="1_palette"]
+
+[sub_resource type="Gradient" id="Gradient_fire_ramp"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.4, 0.6, 0.8)
+colors = PackedColorArray(0.168627, 0.105882, 0.117647, 1, 0.701961, 0.105882, 0.105882, 1, 1, 0.4, 0.101961, 1, 1, 0.8, 0.2, 1, 1, 0.968627, 0.839216, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_fire_ramp"]
+gradient = SubResource("Gradient_fire_ramp")
+width = 64
+
+[sub_resource type="Gradient" id="Gradient_fire_particle"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.4, 0.6, 0.8)
+colors = PackedColorArray(1, 0.968627, 0.839216, 1, 1, 0.8, 0.2, 1, 1, 0.4, 0.101961, 1, 0.701961, 0.105882, 0.105882, 1, 0.168627, 0.105882, 0.117647, 1)
+
+[resource]
+script = ExtResource("1_palette")
+color_ramp = SubResource("GradientTexture1D_fire_ramp")
+light_color = Color(1, 0.52, 0.16, 1)
+light_energy = 1.6
+glow_intensity = 2.2
+particle_gradient = SubResource("Gradient_fire_particle")
+override_particle_gravity = true
+particle_gravity_y = -48.0
+override_noise_turbulence = true
+noise_turbulence = 0.55

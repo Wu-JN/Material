@@ -17,3 +17,5 @@ Desktop.ini
 *.swp
 *~
 _verify_*.gd
+_verify_*.tscn
+records/

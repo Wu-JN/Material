@@ -7,14 +7,14 @@
 2. 仅按需读取本次任务涉及的模块文件与模块 `README.md`（如 `common/README.md`、`effects/great_fireball/README.md`），禁止无目的盲扫全仓。
 
 ## 2. 架构与目录约定
-- **`common/`**：全局通用系统与基础设施（对象池 `VFXPool`、防斜像素层 `PixelVFXLayer`、局部容器 `PixelVFXWrapper`、通用模板 `HitSparkVFX`）。
-- **`effects/<name>/`**：所有特效模块的垂直切片目录（现含 `effects/great_fireball/`）；后续新特效一律建在 `effects/` 下。
-- **扩展其他领域**：后续若出现人物、动作、背景等非特效开发需求，新增与 `effects/` 同级的根目录（如 `characters/`、`actions/`、`backgrounds/`），内部继续按功能垂直切片。
-- **治理与记忆隔离**：`.agents/` 与 `docs/` 根目录均放有空文件 `.gdignore`，防止 Godot 编辑器扫描和导入非游戏资源。
+- **`common/`**：全局通用系统与基础设施（对象池 `VFXPool`、防斜像素层 `PixelVFXLayer`、局部容器 `PixelVFXWrapper`、通用模板 `HitSparkVFX`、顶层后处理 `ScreenVFXLayer`、舞台导演器 `VFXStageDirector`、公共 Shader 库 `pixel_vfx.gdshaderinc`、色板 `VFXPalettes`、种子 `VFXSeed`、打击时序 `VFXTiming` / `VFXHitCue`）。
+- **`common/stage_actor/`**：公共预览舞台施法者（3D 投影骑士骨架 `StageKnightCaster`）与弹簧稻草靶标（`StageTargetDummy`），专供各切片 `demo_stage.tscn` 调试复用，**正式导出至游戏工程时随 `demo_stage.*` 一并剔除**。
+- **`effects/<name>/`**：所有特效模块的垂直切片目录（现含 `effects/great_fireball/`、`effects/explosion/`）；后续新特效一律建在 `effects/` 下。
+- **治理与技能隔离**：`.agents/`（含 `rules/` 与 `skills/vfx-craft/SKILL.md`）与 `docs/` 根目录均放有空文件 `.gdignore`，防止 Godot 编辑器扫描和导入非游戏资源。
 
 ## 3. 核心工程规范
 - **GDScript 2.0 静态类型**：全量显式类型标注；详细编码、信号与节点引用规范见 `.agents/rules/gdscript.md`（编辑 `*.gd` 时按 `glob` 自动加载）。
-- **单文件体积**：单个脚本建议不超过 **300 行**；超限时按职责（逻辑状态 / 辅助采样 / 纯视觉表现）拆分。
+- **单文件体积**：单个脚本建议不超过 **500 行**；超限时按职责（逻辑状态 / 辅助采样 / 纯视觉表现）拆分。
 - **逻辑与视觉分离（硬性）**：碰撞体（`Area2D` / `CharacterBody2D`）与 `PointLight2D` 留在主世界；需要防斜像素的纯视觉（Shader / `GPUParticles2D` / `Sprite2D` / `_draw()`）进入 `PixelVFXLayer` 离屏 `SubViewport`，通过 `RemoteTransform2D` 或脚本同步；所有贴图与采样器显式锁定 `Nearest`。
 
 ## 4. 安全红线
@@ -27,5 +27,8 @@
 - 修改代码、场景、Shader 或路径后必须运行：
   - 常规校验：`powershell -ExecutionPolicy Bypass -File tools\verify.ps1`
   - 涉及渲染 / Shader / 粒子 / 遮挡 / 对象池 / 场景路径时：`powershell -ExecutionPolicy Bypass -File tools\verify.ps1 -Vulkan`
-- 临时 `--script` 验证文件使用后必须立即删除，确保工作区无残留。
+  - 新建或重构切片严检：`powershell -ExecutionPolicy Bypass -File tools\verify.ps1 -Vulkan -StrictLint`
+- 视觉自检（多帧联系表，遵循 `.agents/skills/vfx-craft/SKILL.md` 的 `Draft -> Render -> Look -> Refine` 闭环）：
+  - `powershell -ExecutionPolicy Bypass -File tools\render_sheet.ps1 -Scene res://effects/<name>/demo_stage.tscn -Duration 2.0 -Frames 12 -Zoom 2`
+- 临时 `--script` 验证文件使用后必须立即删除，并清理临时 `records/` 截图目录，确保工作区无残留。
 - 外置记忆文档同步严格遵守 `.agents/rules/docs-sync.md`：**未经用户明确同意，禁止擅自修改** `docs/TASKS.md`、`docs/ARCHITECTURE.md` 或 `docs/CHANGELOG.md`；仅在满足对应分级条件时，于回复末尾附带一句简短更新提醒。

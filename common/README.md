@@ -12,7 +12,17 @@
 | `hit_spark_vfx.gd` | `HitSparkVFX` | **一次性像素粒子模板**：继承 `GPUParticles2D`，开箱接入 `VFXPool`（浮点倒计时，无 `await`） |
 | `screen_vfx_layer.tscn` / `.gd` | `ScreenVFXLayer` | **主视口顶层后处理层**：全屏二值化黑白冲击帧、全屏白闪与像素对齐径向空气折射波（`layer = 50`） |
 | `impact_frame.gdshader` / `shockwave.gdshader` | Shader | 供 `ScreenVFXLayer` 使用的屏幕空间冲击帧与折射波 Shader（`hint_screen_texture` + `filter_nearest`） |
-| `vfx_stage_director.gd` | `VFXStageDirector` | **通用舞台导演器**：duck-type 绑定特效请求信号，统一管理环境压暗、镜头缩放、整数像素震屏与真实时钟防卡死顿帧 |
+| `vfx_stage_director.gd` | `VFXStageDirector` | **通用舞台导演器**：duck-type 绑定特效请求信号（含 `hit_cue_requested`），管理压暗/缩放/整数像素震屏（支持 `deterministic_shake_seed`）与真实时钟防卡死顿帧 |
+| `pixel_vfx.gdshaderinc` | Shader Include | **公共像素 Shader 库**：显式 `anim_time` 抽帧、`pvfx_imod`、噪声/`smin`、4×4 Bayer 硬裁、32 阶柔透、色板采样与吸附（禁读裸 `TIME`） |
+| `pixel_dither.gdshader` | Shader | **Color / Soft 层标准材质**：`translucent=false` 走 1-bit Bayer 硬裁，`translucent=true` 走 32 阶柔透烟雾，支持色板吸附与 `hdr_scale` |
+| `pixel_light.gdshader` | Shader | **Light 层标准材质**：`blend_add` 叠加发光，支持 `light_strength`、`quantize_steps` 像素阶梯化与 `hdr_scale` |
+| `vfx_palettes.gd` | `VFXPalettes` | **标准色板库**：22 组暗→亮预设、`fit()` 重采样、`Constant` 硬切 `Gradient`、LDR/HDR(`RGBAF`) 1D 色表与 `to_vfx_palette()` 桥接工厂 |
+| `vfx_palette.gd` | `VfxPalette` | **数据驱动调色板资源**：打包 `color_ramp` / `light_color` / `light_energy` / `glow_intensity` / `particle_gradient` 与可选元素手感覆盖（`particle_gravity_y` / `noise_turbulence`） |
+| `palettes/palette_fire.tres` / `palette_water.tres` | `VfxPalette` 预设 | 标准示例资源：火焰（赤红高发光、负重力上飘）与水流（冰蓝低泛光、正重力下落） |
+| `vfx_hit_cue.gd` | `VFXHitCue` | **打击锚点资源**：`time` / `freeze_duration` / `shake_*` / `push` / `skin` / `tag`（预留音效相位标识） |
+| `vfx_timing.gd` | `VFXTiming` | **Act Timing 时序契约**：`windup` / `duration` / `recovery` / `loop` / `fps` / `hits: Array[VFXHitCue]` 唯一时间真源 |
+| `vfx_seed.gd` | `VFXSeed` | **确定性种子派生工具**：解析 `seed`+`take`、派生子 RNG、递归锁定 `GPUParticles2D.use_fixed_seed=true`（兼容 `twin_of` 光晕孪生） |
+| `stage_actor/` | 预览调试角色 | **3D 投影骑士施法者与弹簧稻草靶标**（`stage_knight_caster.tscn` / `stage_target_dummy.tscn`），专供 `demo_stage.tscn` 复用；**正式游戏导出时随 `demo_stage.*` 一并剔除** |
 
 ---
 
@@ -35,7 +45,8 @@ VFXPool="*res://common/vfx_pool.gd"
 - **鸭子类型入池协议**（不强求统一基类）：
   - `signal pool_finished(node: Node)`：实例化时自动连接到 `recycle`；
   - `func activate_from_pool(data: Dictionary) -> void`：出池激活（未实现时提供 `visible` / `process_mode` / 位置旋转兜底）；
-  - `func deactivate_to_pool() -> void`：入池休眠。
+  - `func deactivate_to_pool() -> void`：入池休眠；
+  - `func apply_palette(palette: VfxPalette) -> void`（可选）：数据驱动换肤入口，传入 `null` 必须安全回退至默认配色与参数，防止池复用串色。
 - **幂等回收保护**：`recycle(node)` 使用元数据 `_in_pool` 防止同帧重复入池。
 
 ### 常用接口
@@ -147,6 +158,29 @@ screen_fx.reset_immediate()                                    # 强制清零隐
 - `reset_environment_requested()`
 
 调用方式：将 `vfx_stage_director.gd` 挂到关卡节点下，连好 `camera` 与 `canvas_modulate`，每次出池特效后调用 `stage_director.bind_vfx_signals(effect_node)` 即可。
+
+---
+
+## 7. 标准出池参数、三层材质与开发必查提醒
+
+### 标准 `VFXPool` 出池 `params` 约定键
+- `seed: int` / `take: int`：确定性种子与变体偏移（`VFXSeed.resolve_seed`）。
+- `palette: VfxPalette`（推荐，兼容 `PackedColorArray` 与 `palette_preset: String`）：数据驱动换肤，通过 `apply_palette(palette)` 注入；**严禁在具体技能 Shader 中写死 RGB 色值**。
+- `light_scale: float`：Light 层与光源强度倍率（默认 `1.0`）。
+- `flip: bool`：水平镜像；`speed_scale: float`：播放倍速（`0.0` 可供宿主独立顿帧）。
+- `target_parent: Node`：覆盖默认 `_vfx_root`（支持双层 `PixelVFXLayer` 前后景同场景分桶池化）。
+
+### Color / Soft / Light 三层像素材质规范
+- **Color 层**（主体硬边像素）：`pixel_dither.gdshader`（`translucent = false`），4×4 Bayer 1-bit 硬裁 + 可选色板吸附。
+- **Soft 层**（烟雾/水汽/尘土）：`pixel_dither.gdshader`（`translucent = true`），32 阶 Bayer 柔透，杜绝棋盘格假烟与色带。
+- **Light 层**（光晕/辉光）：`pixel_light.gdshader`（`blend_add`），叠在 Color 之上；粒子光晕设元数据 `twin_of` 与主粒子共享种子。
+
+### 离线 `BAKED` 预留位契约（高频小特效）
+- 未来受击火花/尘土/星芒可用 `Node2D` 包裹 `ColorSprite: AnimatedSprite2D` + 可选 `LightSprite: AnimatedSprite2D`（`pixel_light.gdshader`），加载 `.res` `SpriteFrames`，显式 `centered = false`、`offset = -pivot`、`TEXTURE_FILTER_NEAREST`，实现鸭子类型入池协议即可零改动接入 `VFXPool.spawn_visual()`。
+
+### 公共预览角色 `common/stage_actor/`（仅调试用，导出请剔除）
+- `stage_knight_caster.tscn`（`StageKnightCaster`）：3D 投影骑士，11 种武器，内置 `cast_fire` / `cast_staff` / `sword_slash` / `heavy_slam` 预设，`get_cast_origin_world()` 获取施法点。
+- `stage_target_dummy.tscn`（`StageTargetDummy`）：Layer 3（`Enemy`）弹簧稻草靶标，支持 `apply_hit_cue()`、7 种元素染色与稻草迸溅。
 
 ---
 

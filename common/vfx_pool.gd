@@ -5,6 +5,20 @@ extends Node
 ## - signal pool_finished(node: Node)   （可选：节点播放完毕后自动触发回收）
 ## - func activate_from_pool(data: Dictionary) -> void （可选：出池激活）
 ## - func deactivate_to_pool() -> void （可选：入池休眠）
+## - func apply_palette(palette: VfxPalette) -> void （可选：数据驱动换肤；传 null 复原默认配色）
+##
+## 标准出池 params 约定键（按需消费，鸭子类型零强耦合）：
+## - seed: int / take: int              （确定性随机种子与变体偏移，配合 VFXSeed）
+## - palette: VfxPalette / PackedColorArray（推荐传 VfxPalette 资源；兼容 PackedColorArray 与 palette_preset: String）
+## - light_scale: float                 （Light 层与光源强度倍率，默认 1.0）
+## - flip: bool                         （水平镜像）
+## - speed_scale: float                 （播放倍速，0.0 可供宿主独立顿帧）
+## - target_parent: Node                （覆盖默认 _vfx_root，支持双层 PixelVFXLayer 前后景路由）
+##
+## 离线 BAKED 预留位约定（高频小尺寸反馈特效，未来接入零池代码改动）：
+## - Node2D 包裹 ColorSprite: AnimatedSprite2D + 可选 LightSprite: AnimatedSprite2D (pixel_light.gdshader)
+## - 加载预烘焙 .res SpriteFrames，显式 centered=false / offset=-pivot / TEXTURE_FILTER_NEAREST
+## - 实现 pool_finished / activate_from_pool / deactivate_to_pool 即可直接 spawn_visual()
 
 const META_SCENE := &"_pool_scene"
 const META_IN_POOL := &"_in_pool"
@@ -62,11 +76,11 @@ func prewarm(scene: PackedScene, count: int, is_visual: bool = true) -> void:
 		bucket.append(node)
 
 
-## 生成纯视觉特效（优先放入 vfx_root）
+## 生成纯视觉特效（优先放入 params["target_parent"] 或默认 vfx_root）
 func spawn_visual(scene: PackedScene, pos: Vector2, rot: float = 0.0, params: Dictionary = {}) -> Node:
 	if scene == null:
 		return null
-	var target_parent: Node = _resolve_parent(true)
+	var target_parent: Node = _resolve_spawn_parent(params, true)
 	if not is_instance_valid(target_parent):
 		push_warning("VFXPool.spawn_visual: 未找到可用视觉容器。")
 		return null
@@ -79,12 +93,12 @@ func spawn_visual(scene: PackedScene, pos: Vector2, rot: float = 0.0, params: Di
 	return node
 
 
-## 生成逻辑+视觉分离的配对特效（逻辑放主世界 world_root，视觉放 vfx_root）
+## 生成逻辑+视觉分离的配对特效（逻辑放主世界 world_root，视觉放 params["target_parent"] 或默认 vfx_root）
 func spawn_paired(logic_scene: PackedScene, visual_scene: PackedScene, pos: Vector2, dir: Vector2, params: Dictionary = {}) -> Node:
 	if logic_scene == null:
 		return null
 	var world_parent: Node = _resolve_parent(false)
-	var visual_parent: Node = _resolve_parent(true)
+	var visual_parent: Node = _resolve_spawn_parent(params, true)
 	if not is_instance_valid(world_parent):
 		push_warning("VFXPool.spawn_paired: 未找到可用主世界容器。")
 		return null
@@ -159,6 +173,14 @@ func get_pool_count(scene: PackedScene) -> int:
 	return valid_count
 
 
+func _resolve_spawn_parent(params: Dictionary, is_visual: bool) -> Node:
+	if params.has("target_parent"):
+		var override_parent: Node = params["target_parent"] as Node
+		if is_instance_valid(override_parent):
+			return override_parent
+	return _resolve_parent(is_visual)
+
+
 func _resolve_parent(is_visual: bool) -> Node:
 	if is_visual:
 		if is_instance_valid(_vfx_root):
@@ -181,15 +203,16 @@ func _get_or_create_bucket(scene: PackedScene) -> Array:
 
 func _acquire(scene: PackedScene, target_parent: Node) -> Node:
 	var bucket: Array = _get_or_create_bucket(scene)
-	while not bucket.is_empty():
-		var candidate: Node = bucket.pop_back() as Node
+	# 从后向前扫描：仅剔除失效节点，保留挂在其他仍存活父节点（如双层 PixelVFXLayer 副层）上的休眠实例
+	for i in range(bucket.size() - 1, -1, -1):
+		var candidate: Node = bucket[i] as Node
 		if not is_instance_valid(candidate) or candidate.is_queued_for_deletion():
+			bucket.remove_at(i)
 			continue
-		if candidate.get_parent() != target_parent:
-			# 若目标容器已切换且旧节点仍在其他即将销毁的父节点下，直接丢弃以免跨树报错
-			continue
-		candidate.set_meta(META_IN_POOL, false)
-		return candidate
+		if candidate.get_parent() == target_parent:
+			bucket.remove_at(i)
+			candidate.set_meta(META_IN_POOL, false)
+			return candidate
 
 	var created: Node = _create_dormant_instance(scene, target_parent)
 	created.set_meta(META_IN_POOL, false)
@@ -229,7 +252,11 @@ func _activate_node(node: Node, data: Dictionary) -> void:
 		node.call(&"activate_from_pool", data)
 		return
 
-	# 未实现协议节点的兜底激活逻辑
+	# 未实现协议节点的兜底激活逻辑（若实现了 apply_palette，则透传 palette 或 null 以防池复用串色）
+	if node.has_method(&"apply_palette"):
+		var raw_pal: Variant = data["palette"] if data.has("palette") else null
+		if raw_pal == null or raw_pal is VfxPalette:
+			node.call(&"apply_palette", raw_pal as VfxPalette)
 	if node is Node2D:
 		var n2d: Node2D = node as Node2D
 		if data.has("position"):

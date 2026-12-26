@@ -6,6 +6,7 @@ extends CanvasLayer
 ## 以便 hint_screen_texture 捕获 Layer 0 主世界与 Layer 1 特效层合成后的完整画面。
 
 @export var default_screen_resolution: Vector2 = Vector2(480.0, 270.0)
+@export var latch_two_frame_impact: bool = true
 
 @onready var shockwave_rect: ColorRect = $ShockwaveRect
 @onready var white_flash_rect: ColorRect = $WhiteFlashRect
@@ -15,6 +16,7 @@ var _shockwave_mat: ShaderMaterial = null
 var _impact_mat: ShaderMaterial = null
 
 var _impact_active: bool = false
+var _impact_session_flipped: bool = false
 var _flash_active: bool = false
 var _shockwave_active: bool = false
 
@@ -102,19 +104,29 @@ func set_impact_frame(
 	threshold: float = 0.36,
 	line_strength: float = 0.42
 ) -> void:
+	var was_active: bool = _impact_active
 	_impact_active = active
 	impact_frame_rect.visible = active
 	if active:
+		var effective_invert: bool = invert_colors
+		if not was_active:
+			_impact_session_flipped = invert_colors
+		elif invert_colors:
+			_impact_session_flipped = true
+		elif latch_two_frame_impact and _impact_session_flipped:
+			effective_invert = true
 		_world_center = world_center
 		if _impact_mat != null:
 			_impact_mat.set_shader_parameter(&"center_uv", _project_world_to_uv(_world_center))
 			_impact_mat.set_shader_parameter(&"screen_res", _get_screen_resolution())
-			_impact_mat.set_shader_parameter(&"invert_colors", invert_colors)
+			_impact_mat.set_shader_parameter(&"invert_colors", effective_invert)
 			_impact_mat.set_shader_parameter(&"threshold", threshold)
 			_impact_mat.set_shader_parameter(&"line_strength", line_strength)
 		visible = true
-	elif not _flash_active and not _shockwave_active:
-		visible = false
+	else:
+		_impact_session_flipped = false
+		if not _flash_active and not _shockwave_active:
+			visible = false
 
 
 ## 触发全屏白闪（纯浮点倒计时衰减，无 await）
@@ -158,6 +170,7 @@ func trigger_shockwave(
 ## 立即复位全部全屏遮罩（兜底防黑屏/黑白画面卡死）
 func reset_immediate() -> void:
 	_impact_active = false
+	_impact_session_flipped = false
 	_flash_active = false
 	_shockwave_active = false
 	_flash_elapsed = 0.0

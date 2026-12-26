@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://ccbg571agqv2k"]
 
 [ext_resource type="Script" uid="uid://df43rbk8rid7t" path="res://effects/great_fireball/great_fireball.gd" id="1_p5y1t"]
+[ext_resource type="Resource" path="res://effects/great_fireball/great_fireball_timing.tres" id="2_timing"]
+[ext_resource type="Resource" path="res://common/palettes/palette_fire.tres" id="3_pal_fire"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_yjhdi"]
 resource_local_to_scene = true
@@ -8,8 +10,8 @@ radius = 6.0
 
 [sub_resource type="Gradient" id="Gradient_rrkku"]
 interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.38, 0.68, 0.9)
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.55, 1, 1, 1, 0.22, 1, 1, 1, 0)
+offsets = PackedFloat32Array(0, 0.24, 0.46, 0.68, 0.88)
+colors = PackedColorArray(1, 1, 1, 0.92, 1, 1, 1, 0.56, 1, 1, 1, 0.3, 1, 1, 1, 0.14, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_7n5ms"]
 gradient = SubResource("Gradient_rrkku")
@@ -21,13 +23,14 @@ fill_to = Vector2(0.5, 0)
 collision_layer = 2
 collision_mask = 5
 script = ExtResource("1_p5y1t")
+timing = ExtResource("2_timing")
+default_palette = ExtResource("3_pal_fire")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=743424771]
 shape = SubResource("CircleShape2D_yjhdi")
 
 [node name="FireLight" type="PointLight2D" parent="." unique_id=910758650]
 texture_filter = 1
-color = Color(1, 0.8, 0.2, 1)
 energy = 1.45
 texture = SubResource("GradientTexture2D_7n5ms")
 texture_scale = 1.9

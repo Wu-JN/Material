@@ -1,76 +1,56 @@
 shader_type canvas_item;
 
-// 2.5D 地面焦黑弹坑与赤红余温裂纹冷却 Shader（零外部 PNG 依赖）
-uniform float pixel_res : hint_range(32.0, 192.0) = 96.0;
-uniform float ember_heat : hint_range(0.0, 1.0) = 1.0;
+// ColorLayer (Mix): sculpted 2.5D terraced crater, rubble ejecta & obsidian crust plates.
+// Glowing crack embers live in CraterEmberLight (crater_ember_light.gdshader, blend_add).
+#include "res://common/pixel_vfx.gdshaderinc"
+#include "crater_math.gdshaderinc"
+
+uniform sampler2D color_ramp : filter_nearest, repeat_disable;
+uniform float pixel_res : hint_range(32.0, 256.0) = 208.0;
 uniform float decal_alpha : hint_range(0.0, 1.0) = 1.0;
-uniform vec3 color_char = vec3(0.08, 0.06, 0.07);
-uniform vec3 color_scorch = vec3(0.18, 0.11, 0.10);
-uniform vec3 color_ember = vec3(1.65, 0.28, 0.08);
-uniform vec3 color_hot = vec3(2.2, 0.95, 0.25);
-
-
-float hash21(vec2 p) {
-	p = fract(p * vec2(234.34, 435.345));
-	p += dot(p, p + 34.23);
-	return fract(p.x * p.y);
-}
-
-
-// 4x4 Bayer 有序像素抖动阈值（用于硬裁剪淡出，无半透明灰边）
-float bayer4(vec2 pixel_pos) {
-	int x = int(mod(pixel_pos.x, 4.0));
-	int y = int(mod(pixel_pos.y, 4.0));
-	int idx = y * 4 + x;
-	float m[16] = float[](
-		0.0, 8.0, 2.0, 10.0,
-		12.0, 4.0, 14.0, 6.0,
-		3.0, 11.0, 1.0, 9.0,
-		15.0, 7.0, 13.0, 5.0
-	);
-	return (m[idx] + 0.5) / 16.0;
-}
-
+uniform float seed_offset = 0.0;
 
 void fragment() {
-	float res = max(pixel_res, 16.0);
-	vec2 px = floor(UV * res);
-	vec2 snapped_uv = (px + 0.5) / res;
-	vec2 p = snapped_uv * 2.0 - 1.0;
-	float r = length(p);
-	float angle = atan(p.y, p.x);
-
 	if (decal_alpha <= 0.01) {
 		discard;
 	}
+	float res = max(pixel_res, 16.0);
+	vec2 px = floor(UV * res);
+	if (pvfx_dither_discard(decal_alpha, FRAGCOORD.xy)) {
+		discard;
+	}
+	vec2 p = ((px + 0.5) / res) * 2.0 - 1.0;
 
-	// 锯齿轮廓不规则焦黑弹坑边界
-	float sector = floor((angle + PI) / TAU * 20.0);
-	float rim_noise = (hash21(vec2(sector, 2.3)) - 0.5) * 0.14;
-	float grit = (hash21(px) - 0.5) * 0.06;
-	float crater_r = 0.88 + rim_noise + grit;
-
-	if (r > crater_r || bayer4(px) >= decal_alpha) {
+	int layer_id = 0;
+	float glow_energy = 0.0;
+	float crack_dist = 1.0;
+	if (!crater_eval_detail(p, px, seed_offset, layer_id, glow_energy, crack_dist)) {
 		discard;
 	}
 
-	// 放射状焦土裂纹
-	float crack_a = abs(fract((angle + PI) / TAU * 9.0 + hash21(vec2(floor(r * 6.0), 7.1)) * 0.18) - 0.5);
-	float cracks = step(crack_a, 0.065) * step(0.08, r) * step(r, 0.72);
-	float inner_basin = step(r, 0.56 + grit * 1.4);
-	float core_pool = step(r, 0.24 + rim_noise * 0.35);
+	vec3 c_deep = pvfx_sample_ramp(color_ramp, 0.0, 5);
+	vec3 c_mid = pvfx_sample_ramp(color_ramp, 0.16, 5);
+	vec3 c_hi = pvfx_sample_ramp(color_ramp, 0.30, 5);
 
-	// 基底焦黑弹坑分层
-	vec3 col = mix(color_scorch, color_char, inner_basin);
-	// 余温冷却：裂纹与坑心由炽金 -> 赤红 -> 焦炭黑
-	float glow_mask = max(cracks * (1.0 - r * 0.65), core_pool * 0.92) * ember_heat;
-	if (glow_mask > 0.55) {
-		col = color_hot;
-	} else if (glow_mask > 0.22) {
-		col = color_ember;
-	} else if (cracks > 0.5) {
-		col = vec3(0.04, 0.02, 0.03);
+	vec3 col = c_deep * 0.36;
+	if (layer_id == 1) {
+		col = c_mid * 0.44;
+	} else if (layer_id == 2) {
+		col = c_hi * 0.62;
+	} else if (layer_id == 3) {
+		col = c_deep * 0.30;
+	} else if (layer_id == 4) {
+		col = c_hi * 0.68;
+	} else if (layer_id == 5) {
+		col = c_deep * 0.24;
+	} else if (layer_id == 6) {
+		col = c_mid * 0.54;
+	} else if (layer_id == 7) {
+		col = mix(c_deep, c_mid, 0.35) * 0.40;
+	} else if (layer_id == 8) {
+		col = c_deep * 0.32;
+	} else if (layer_id == 9) {
+		col = c_deep * 0.16;
 	}
-
 	COLOR = vec4(col, 1.0);
 }

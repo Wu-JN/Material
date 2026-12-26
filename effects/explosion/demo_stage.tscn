@@ -1,8 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://effects/explosion/demo_stage.gd" id="1_ds_script"]
+[ext_resource type="Script" uid="uid://c60p0tpn44mh2" path="res://effects/explosion/demo_stage.gd" id="1_ds_script"]
 [ext_resource type="Script" path="res://common/vfx_stage_director.gd" id="2_dir_script"]
 [ext_resource type="PackedScene" uid="uid://buagcu3kge1ki" path="res://common/pixel_vfx_layer.tscn" id="3_pvl_scene"]
+[ext_resource type="PackedScene" path="res://common/stage_actor/stage_knight_caster.tscn" id="4_caster_scene"]
+[ext_resource type="PackedScene" path="res://common/stage_actor/stage_target_dummy.tscn" id="5_dummy_scene"]
 
 [sub_resource type="Environment" id="Environment_explosion_demo"]
 background_mode = 3
@@ -14,9 +16,6 @@ glow_intensity = 0.62
 glow_bloom = 0.12
 glow_blend_mode = 0
 glow_hdr_threshold = 1.05
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_dummy"]
-size = Vector2(14, 24)
 
 [node name="ExplosionDemoStage" type="Node2D"]
 script = ExtResource("1_ds_script")
@@ -33,6 +32,7 @@ position = Vector2(240, 135)
 script = ExtResource("2_dir_script")
 camera = NodePath("../MainCamera")
 canvas_modulate = NodePath("../WorldModulate")
+deterministic_shake_seed = 2026
 
 [node name="PixelVFXLayer" parent="." node_paths=PackedStringArray("main_camera") instance=ExtResource("3_pvl_scene")]
 main_camera = NodePath("../MainCamera")
@@ -170,7 +170,7 @@ offset_top = -1.0
 offset_right = 8.0
 offset_bottom = 1.0
 mouse_filter = 2
-color = Color(0.95, 0.32, 0.22, 0.65)
+color = Color(1, 0.52, 0.16, 0.72)
 
 [node name="VBar" type="ColorRect" parent="TargetReticle"]
 offset_left = -1.0
@@ -178,159 +178,26 @@ offset_top = -4.0
 offset_right = 1.0
 offset_bottom = 4.0
 mouse_filter = 2
-color = Color(0.95, 0.32, 0.22, 0.65)
+color = Color(1, 0.52, 0.16, 0.72)
 
-[node name="CasterSilhouette" type="Node2D" parent="."]
+[node name="KnightCaster" parent="." instance=ExtResource("4_caster_scene")]
 position = Vector2(78, 202)
-
-[node name="Shadow" type="ColorRect" parent="CasterSilhouette"]
-offset_left = -10.0
-offset_top = -2.0
-offset_right = 10.0
-offset_bottom = 3.0
-mouse_filter = 2
-color = Color(0.06, 0.05, 0.08, 0.6)
-
-[node name="Cloak" type="Polygon2D" parent="CasterSilhouette"]
-color = Color(0.14, 0.08, 0.12, 1)
-polygon = PackedVector2Array(-9, 0, -5, -18, 4, -18, 8, 0)
-
-[node name="RedTrim" type="ColorRect" parent="CasterSilhouette"]
-offset_left = -5.0
-offset_top = -16.0
-offset_right = 4.0
-offset_bottom = -13.0
-mouse_filter = 2
-color = Color(0.75, 0.15, 0.14, 1)
-
-[node name="Head" type="ColorRect" parent="CasterSilhouette"]
-offset_left = -4.0
-offset_top = -25.0
-offset_right = 4.0
-offset_bottom = -17.0
-mouse_filter = 2
-color = Color(0.24, 0.16, 0.16, 1)
-
-[node name="WitchHatBrim" type="Polygon2D" parent="CasterSilhouette"]
-color = Color(0.18, 0.11, 0.12, 1)
-polygon = PackedVector2Array(-13, -23, 13, -23, 9, -27, -9, -27)
-
-[node name="WitchHatTip" type="Polygon2D" parent="CasterSilhouette"]
-color = Color(0.14, 0.08, 0.1, 1)
-polygon = PackedVector2Array(-7, -27, 6, -27, -12, -40)
-
-[node name="Staff" type="Polygon2D" parent="CasterSilhouette"]
-color = Color(0.42, 0.28, 0.18, 1)
-polygon = PackedVector2Array(7, -14, 9, -14, 19, -36, 17, -37)
-
-[node name="StaffGem" type="ColorRect" parent="CasterSilhouette"]
-offset_left = 17.0
-offset_top = -41.0
-offset_right = 21.0
-offset_bottom = -37.0
-mouse_filter = 2
-color = Color(1.4, 0.22, 0.16, 1)
+weapon = "staff"
 
 [node name="Enemies" type="Node2D" parent="."]
 
-[node name="DummyLeft" type="StaticBody2D" parent="Enemies"]
-position = Vector2(252, 200)
-collision_layer = 4
-collision_mask = 0
+[node name="DummyLeft" parent="Enemies" instance=ExtResource("5_dummy_scene")]
+position = Vector2(246, 204)
+seed_id = 5
+facing_left = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Enemies/DummyLeft"]
-position = Vector2(0, -12)
-shape = SubResource("RectangleShape2D_dummy")
+[node name="DummyCenter" parent="Enemies" instance=ExtResource("5_dummy_scene")]
+position = Vector2(285, 212)
+seed_id = 11
 
-[node name="Post" type="ColorRect" parent="Enemies/DummyLeft"]
-offset_left = -2.0
-offset_top = -10.0
-offset_right = 2.0
-offset_bottom = 0.0
-mouse_filter = 2
-color = Color(0.38, 0.25, 0.16, 1)
-
-[node name="Body" type="ColorRect" parent="Enemies/DummyLeft"]
-offset_left = -6.0
-offset_top = -22.0
-offset_right = 6.0
-offset_bottom = -10.0
-mouse_filter = 2
-color = Color(0.58, 0.48, 0.34, 1)
-
-[node name="Bullseye" type="ColorRect" parent="Enemies/DummyLeft"]
-offset_left = -2.0
-offset_top = -18.0
-offset_right = 2.0
-offset_bottom = -14.0
-mouse_filter = 2
-color = Color(0.85, 0.2, 0.18, 1)
-
-[node name="DummyCenter" type="StaticBody2D" parent="Enemies"]
-position = Vector2(285, 208)
-collision_layer = 4
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Enemies/DummyCenter"]
-position = Vector2(0, -12)
-shape = SubResource("RectangleShape2D_dummy")
-
-[node name="Post" type="ColorRect" parent="Enemies/DummyCenter"]
-offset_left = -2.0
-offset_top = -10.0
-offset_right = 2.0
-offset_bottom = 0.0
-mouse_filter = 2
-color = Color(0.38, 0.25, 0.16, 1)
-
-[node name="Body" type="ColorRect" parent="Enemies/DummyCenter"]
-offset_left = -6.0
-offset_top = -22.0
-offset_right = 6.0
-offset_bottom = -10.0
-mouse_filter = 2
-color = Color(0.62, 0.52, 0.38, 1)
-
-[node name="Bullseye" type="ColorRect" parent="Enemies/DummyCenter"]
-offset_left = -2.0
-offset_top = -18.0
-offset_right = 2.0
-offset_bottom = -14.0
-mouse_filter = 2
-color = Color(0.85, 0.2, 0.18, 1)
-
-[node name="DummyRight" type="StaticBody2D" parent="Enemies"]
-position = Vector2(318, 198)
-collision_layer = 4
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Enemies/DummyRight"]
-position = Vector2(0, -12)
-shape = SubResource("RectangleShape2D_dummy")
-
-[node name="Post" type="ColorRect" parent="Enemies/DummyRight"]
-offset_left = -2.0
-offset_top = -10.0
-offset_right = 2.0
-offset_bottom = 0.0
-mouse_filter = 2
-color = Color(0.38, 0.25, 0.16, 1)
-
-[node name="Body" type="ColorRect" parent="Enemies/DummyRight"]
-offset_left = -6.0
-offset_top = -22.0
-offset_right = 6.0
-offset_bottom = -10.0
-mouse_filter = 2
-color = Color(0.56, 0.46, 0.32, 1)
-
-[node name="Bullseye" type="ColorRect" parent="Enemies/DummyRight"]
-offset_left = -2.0
-offset_top = -18.0
-offset_right = 2.0
-offset_bottom = -14.0
-mouse_filter = 2
-color = Color(0.85, 0.2, 0.18, 1)
+[node name="DummyRight" parent="Enemies" instance=ExtResource("5_dummy_scene")]
+position = Vector2(324, 202)
+seed_id = 17
 
 [node name="WorldRoot" type="Node2D" parent="."]
 
@@ -338,8 +205,8 @@ color = Color(0.85, 0.2, 0.18, 1)
 layer = 60
 
 [node name="Margin" type="MarginContainer" parent="DebugHUD"]
-offset_right = 360.0
-offset_bottom = 44.0
+offset_right = 460.0
+offset_bottom = 48.0
 theme_override_constants/margin_left = 8
 theme_override_constants/margin_top = 6
 
@@ -349,4 +216,4 @@ theme_override_colors/font_color = Color(0.95, 0.92, 0.85, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.04, 0.06, 1)
 theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 10
-text = "[Space / Click] Cast   [R] Interrupt"
+text = "[Space/Click] Cast | [Tab] Palette | [R] Reset | [S] Seed"

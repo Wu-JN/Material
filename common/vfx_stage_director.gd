@@ -9,6 +9,8 @@ extends Node
 @export var base_camera_zoom: Vector2 = Vector2.ONE
 @export var base_modulate_color: Color = Color.WHITE
 @export var auto_capture_base_on_ready: bool = true
+## > 0 时锁定整数震屏随机种子，便于联系表与回归测试逐帧确定性复现
+@export var deterministic_shake_seed: int = 0
 
 var _modulate_tween: Tween = null
 var _zoom_tween: Tween = null
@@ -23,7 +25,7 @@ var _hitstop_end_usec: int = 0
 
 
 func _ready() -> void:
-	_rng.randomize()
+	_reset_rng()
 	# 确保相机缩放与震屏在 PixelVFXLayer (process_priority = 100) 同步前完成
 	process_priority = 0
 	if auto_capture_base_on_ready:
@@ -50,7 +52,18 @@ func bind_vfx_signals(source: Node) -> void:
 	_connect_if_present(source, &"camera_zoom_requested", request_camera_zoom)
 	_connect_if_present(source, &"camera_shake_requested", request_camera_shake)
 	_connect_if_present(source, &"hitstop_requested", request_hitstop)
+	_connect_if_present(source, &"hit_cue_requested", trigger_hit_cue)
 	_connect_if_present(source, &"reset_environment_requested", reset_all)
+
+
+## 按 VFXHitCue 契约一次性触发顿帧与震屏
+func trigger_hit_cue(cue: VFXHitCue) -> void:
+	if cue == null:
+		return
+	if cue.freeze_duration > 0.0:
+		request_hitstop(cue.freeze_duration, cue.freeze_time_scale)
+	if cue.shake_intensity > 0.0 and cue.shake_duration > 0.0:
+		request_camera_shake(cue.shake_intensity, cue.shake_duration)
 
 
 ## 平滑压暗或恢复全局 CanvasModulate（duration <= 0 时瞬间切换）
@@ -114,6 +127,7 @@ func reset_all() -> void:
 	_shake_intensity = 0.0
 	_shake_duration = 0.0
 	_shake_elapsed = 0.0
+	_reset_rng()
 
 	if _hitstop_active or not is_equal_approx(Engine.time_scale, 1.0):
 		_hitstop_active = false
@@ -165,6 +179,13 @@ func _update_camera_shake(delta: float) -> void:
 func _connect_if_present(source: Node, sig_name: StringName, callback: Callable) -> void:
 	if source.has_signal(sig_name) and not source.is_connected(sig_name, callback):
 		source.connect(sig_name, callback)
+
+
+func _reset_rng() -> void:
+	if deterministic_shake_seed > 0:
+		_rng.seed = deterministic_shake_seed
+	else:
+		_rng.randomize()
 
 
 func _kill_modulate_tween() -> void:

@@ -1,55 +1,42 @@
 # explosion — 爆裂魔法（Explosion）垂直切片
 
-伪 2.5D 像素风「爆裂魔法」完整演出版特效（总时长约 `5.5s`），采用逻辑/视觉/全屏后处理三层分离架构，常驻 `VFXPool` 单实例复用。
+伪 2.5D 像素风「爆裂魔法」完整演出版特效（总时长 `5.50s`），遵循新版 Forward+ GPU 像素特效架构：
+**逻辑 / `ColorLayer` / `LightLayer` / 顶层 `ScreenVFXLayer` 分离**，全面接入 `VFXTiming`、`VfxPalette`、`VFXSeed` 与公共 `pixel_vfx.gdshaderinc`。
 
 ## 文件清单
 
 | 文件 | 角色 | 说明 |
 | :--- | :--- | :--- |
-| `explosion.tscn` / `explosion_logic.gd` | 主世界逻辑层 | 4 阶段确定性浮点状态机、引爆帧瞬时 `intersect_shape` 范围判定、`PointLight2D`、托管顶层 `ScreenVFXLayer` |
-| `explosion_visual.tscn` / `explosion_visual.gd` | 离屏纯视觉层 | 挂载于 `PixelVFXLayer.VFXRoot`：3 层地面 2.5D + 2 层高空悬浮魔法阵、地面冲击波气浪、通天火柱、翻滚穹顶、弹坑余温与 4 组像素粒子 |
-| `magic_circle.gdshader` | Shader | 极坐标程序化魔法阵（含 `use_custom_mask` 黑白贴图扩展位）、气浪环模式、纯白奇点模式 |
-| `explosion_pillar.gdshader` | Shader | 16 FPS 抽帧 + 5 阶量化噪声 + 5 色阶硬切（纯白→亮金→橘红→深赤→黑烟）+ 向上溶解 |
-| `crater_decal.gdshader` | Shader | 2.5D 焦黑弹坑与赤红裂纹余温冷却，Bayer 4x4 有序抖动 `discard` 淡出 |
-| `demo_stage.tscn` / `demo_stage.gd` | 独立测试舞台 | 含参照物、施法者剪影、Layer 3 靶标、`VFXStageDirector` 与 `HDR Glow`；`Space`/左键释放、`R` 打断 |
+| `explosion_timing.tres` | 时序契约 | 标准 `VFXTiming`（`windup=2.40` / `duration=1.40` / `recovery=1.70` / 6 条 `VFXHitCue` 锚点） |
+| `explosion.tscn` / `explosion_logic.gd` | 主世界逻辑层 | `VFXTiming` 驱动 4 阶段状态机、中性双 `PointLight2D` 染色、引爆瞬时 `intersect_shape` 查询、`hit_cue_requested` 打击信号与 100% 复位兜底 |
+| `explosion_visual.tscn` / `explosion_visual.gd` | 离屏视觉层 | 拆分 `ColorLayer`（`Mix` 实体/抖动）与 `LightLayer`（`Add` 辉光 + 同种子 `twin_of` 火花），接入 `VFXSeed` 与 `apply_palette()` |
+| `explosion_debris.gd` | 纯视觉碎岩 | 挂于 `ColorLayer/Particles/DebrisRocks`：色板驱动 3 阶碎岩与 2 阶高温亮边，`VFXSeed` 锁定弹跳轨迹 |
+| `crater_math.gdshaderinc` | 共享几何头 | 确定性弹坑边界与 8 条非均匀折线裂网（供 Color/Light 双层零偏移共用） |
+| `crater_decal.gdshader` | ColorLayer Shader | 焦黑/浸透弹坑盆地与暗色裂槽 + 4×4 Bayer 硬抖动溶解（零硬编码 RGB） |
+| `crater_ember_light.gdshader` | LightLayer Shader | `blend_add` 2 阶硬切余温裂纹与坑心辉光（零硬编码 RGB） |
+| `magic_circle.gdshader` | LightLayer Shader | `blend_add` 极坐标魔法阵（含 `use_custom_mask` 扩展位）/ 16 FPS 锯齿气浪环 / 奇点星芒 |
+| `explosion_pillar.gdshader` | ColorLayer Shader | `Mix` 5 阶量化收腰柱体/翻滚蘑菇云/气浪裙云，支持 `noise_turbulence` 与 `domain_offset` |
+| `explosion_core_light.gdshader` | LightLayer Shader | `blend_add` 3 阶量化中心高能光柱（0.5s 收细熄灭）与蘑菇云喉部/裂隙辉光 |
+| `demo_stage.tscn` / `demo_stage.gd` | 独立测试舞台 | 复用 `StageKnightCaster` + `StageTargetDummy`，支持 `[Space/左键]` 释放、`[Tab]` 换肤、`[R]` 打断复位、`[S]` 切种子 |
 
-> **复用至 `common/` 的基础设施**：本切片复用了 `res://common/screen_vfx_layer.tscn`（`impact_frame.gdshader` + `shockwave.gdshader`）与 `res://common/vfx_stage_director.gd`（环境压暗 / 镜头缩放 / 整数像素震屏 / 真实时钟防卡死顿帧）。
+## 交互快捷键（`demo_stage.tscn`）
 
-## 四阶段时间轴
+- **`[Space]` / `[左键]`**：默认靶心 / 鼠标地面落点释放爆裂魔法。
+- **`[Tab]`**：循环切换调色板 `Fire (palette_fire.tres)` → `Water (palette_water.tres)` → `Arcane`（播放中支持实时换肤）。
+- **`[R]`**：随时强制打断演出并 100% 干净还原 `CanvasModulate`、相机 Zoom/Offset、`Engine.time_scale`、`ScreenVFXLayer`、角色靶标与 `VFXPool(1/1)`。
+- **`[S]`**：切换确定性随机种子（同步锁定魔法阵符文、弹坑裂网、柱体域扭曲、碎岩、全部粒子与相机震屏）。
 
-1. **0.00s ~ 1.80s（CHANTING）**：地面 3 层 + 高空 2 层魔法阵错峰展开并正反旋转，升腾火星，压暗至深紫红，相机拉远至 `0.78x`。
-2. **1.80s ~ 2.40s（COLLAPSE）**：
-   - `1.80s ~ 2.20s`：加速旋转坍缩，切换向心抽吸粒子，点亮纯白奇点。
-   - `2.20s ~ 2.35s`（`0.15s`）：死寂停顿，仅剩奇点高频微颤。
-   - `2.35s ~ 2.40s`（`0.05s`，约 3 帧）：顶层二值化黑白冲击帧交替极性反转。
-3. **2.40s ~ 3.80s（DETONATION）**：引爆首帧关闭冲击帧 → 全屏白闪 + 径向空气折射波 + 地面椭圆气浪 + 通天火柱与翻滚穹顶 + 碎屑火花；同时触发 Layer 3 范围查询、重顿帧与强衰减震屏。
-4. **3.80s ~ 5.50s（DISSOLVE）**：火柱与穹顶向上噪声溶解为暗红黑烟，地面焦黑弹坑冷却淡出，漫天飘落灰烬余烬，环境光与相机平滑恢复，播完自动归还 `VFXPool`。
-
-## 对外信号协议（`ExplosionLogic`）
-
-- `pool_finished(node: Node)`
-- `phase_changed(phase: int)`
-- `atmosphere_darken_requested(target_color: Color, duration: float)`
-- `camera_zoom_requested(zoom_scale: float, duration: float)`
-- `camera_shake_requested(intensity: float, duration: float)`
-- `hitstop_requested(duration: float, time_scale: float)`
-- `detonation_hit(center: Vector2, radius: float, hit_targets: Array[Node])`
-- `reset_environment_requested()`
-
-## 接入与自定义贴图
+## 接入示例
 
 ```gdscript
 VFXPool.prewarm(EXPLOSION_LOGIC_SCENE, 1, false)
 VFXPool.prewarm(EXPLOSION_VISUAL_SCENE, 1, true)
-var exp := VFXPool.spawn_paired(EXPLOSION_LOGIC_SCENE, EXPLOSION_VISUAL_SCENE, target_pos, Vector2.RIGHT)
+var exp := VFXPool.spawn_paired(
+	EXPLOSION_LOGIC_SCENE,
+	EXPLOSION_VISUAL_SCENE,
+	target_pos,
+	Vector2.RIGHT,
+	{ "palette": preload("res://common/palettes/palette_fire.tres"), "seed": 2026 }
+)
 stage_director.bind_vfx_signals(exp)
 ```
-
-替换自定义黑白魔法阵贴图时，选中任意魔法阵 `ColorRect` 的 `ShaderMaterial`，开启 `use_custom_mask = true` 并拖入 `Nearest` 黑白贴图至 `custom_mask_tex`，即可保留原有全部 HDR 脉冲、坍缩与消散效果。
-
-## 跨项目移植清单
-
-1. 复制 `common/` 与 `effects/explosion/`（可省略 `demo_stage.*` 与本 `README.md`）。
-2. 注册 Autoload：`VFXPool = res://common/vfx_pool.gd`。
-3. 关卡中放置 `PixelVFXLayer`、`CanvasModulate`、`Camera2D` 与 `VFXStageDirector`，若需 HDR 辉光可配合 `WorldEnvironment`（`BG_CANVAS` + `Glow`）并为 `PixelVFXLayer.sub_viewport` 开启 `use_hdr_2d = true`。
-4. 对齐受击层掩码：`DamageArea.collision_mask = 4`（Layer 3 `Enemy`）。
