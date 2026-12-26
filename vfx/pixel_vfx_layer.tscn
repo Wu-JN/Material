@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://vfx/pixel_vfx_layer.gd" id="1_tjmy6"]
+
+[node name="PixelVFXLayer" type="CanvasLayer" unique_id=544511569]
+script = ExtResource("1_tjmy6")
+
+[node name="DisplayRect" type="TextureRect" parent="." unique_id=391054075]
+texture_filter = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="SubViewport" type="SubViewport" parent="." unique_id=2014481240]
+transparent_bg = true
+snap_2d_transforms_to_pixel = true
+snap_2d_vertices_to_pixel = true
+canvas_item_default_texture_filter = 0
+size = Vector2i(480, 270)
+
+[node name="VFXCamera" type="Camera2D" parent="SubViewport" unique_id=77631778]
+position = Vector2(240, 135)
+
+[node name="VFXRoot" type="Node2D" parent="SubViewport" unique_id=1672461773]

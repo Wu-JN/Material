@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://great_fireball/great_fireball.gd" id="1_p5y1t"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_yjhdi"]
+resource_local_to_scene = true
+radius = 6.0
+
+[sub_resource type="Gradient" id="Gradient_rrkku"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.38, 0.68, 0.9)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.55, 1, 1, 1, 0.22, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_7n5ms"]
+gradient = SubResource("Gradient_rrkku")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[node name="GreatFireball" type="Area2D" unique_id=298125768]
+collision_layer = 2
+collision_mask = 5
+script = ExtResource("1_p5y1t")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=743424771]
+shape = SubResource("CircleShape2D_yjhdi")
+
+[node name="FireLight" type="PointLight2D" parent="." unique_id=910758650]
+texture_filter = 1
+color = Color(1, 0.8, 0.2, 1)
+energy = 1.45
+texture = SubResource("GradientTexture2D_7n5ms")
+texture_scale = 1.9
+
+[node name="VisualSync" type="RemoteTransform2D" parent="." unique_id=1570650850]
+update_scale = false

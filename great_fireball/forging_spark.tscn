@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://great_fireball/forging_spark.gd" id="1_qrf73"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_vgk8l"]
+radius = 1.5
+
+[sub_resource type="Gradient" id="Gradient_m4qb6"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.42, 0.75, 0.92)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.55, 1, 1, 1, 0.22, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_e3116"]
+gradient = SubResource("Gradient_m4qb6")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[node name="ForgingSpark" type="CharacterBody2D" unique_id=658207433]
+collision_layer = 0
+script = ExtResource("1_qrf73")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1017933581]
+shape = SubResource("CircleShape2D_vgk8l")
+
+[node name="SparkLight" type="PointLight2D" parent="." unique_id=475917331]
+texture_filter = 1
+color = Color(1, 0.8, 0.2, 1)
+energy = 0.7
+texture = SubResource("GradientTexture2D_e3116")
+texture_scale = 0.75

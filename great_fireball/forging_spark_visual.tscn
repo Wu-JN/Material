@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://great_fireball/forging_spark_visual.gd" id="1_drn6k"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_hosps"]
+light_mode = 1
+
+[node name="ForgingSparkVisual" type="Node2D" unique_id=1943115002]
+texture_filter = 1
+material = SubResource("CanvasItemMaterial_hosps")
+script = ExtResource("1_drn6k")

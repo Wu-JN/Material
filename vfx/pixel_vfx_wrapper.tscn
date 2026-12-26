@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://vfx/pixel_vfx_wrapper.gd" id="1_t6dvf"]
+
+[node name="PixelVFXWrapper" type="Node2D" unique_id=1984461080]
+script = ExtResource("1_t6dvf")
+
+[node name="DisplaySprite" type="Sprite2D" parent="." unique_id=2068309128]
+texture_filter = 1
+
+[node name="SubViewport" type="SubViewport" parent="." unique_id=1117492310]
+transparent_bg = true
+snap_2d_transforms_to_pixel = true
+snap_2d_vertices_to_pixel = true
+canvas_item_default_texture_filter = 0
+size = Vector2i(128, 128)
+
+[node name="VFXContainer" type="Node2D" parent="SubViewport" unique_id=1363759369]
+position = Vector2(64, 64)

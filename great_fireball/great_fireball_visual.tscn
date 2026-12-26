@@ -1,0 +1,293 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://great_fireball/great_fireball_visual.gd" id="1_0cd8b"]
+[ext_resource type="Shader" path="res://great_fireball/great_fireball.gdshader" id="2_0prta"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_w617v"]
+light_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_cgq2a"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.85)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_eole1"]
+gradient = SubResource("Gradient_cgq2a")
+width = 8
+height = 8
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_buemr"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.18)
+colors = PackedColorArray(0.7019608, 0.105882354, 0.105882354, 1, 0.16862746, 0.105882354, 0.11764706, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_oep04"]
+gradient = SubResource("Gradient_buemr")
+
+[sub_resource type="Curve" id="Curve_mwe37"]
+_data = [Vector2(0, 0.6), 0.0, 1.6, 1, 1, Vector2(0.25, 1), 1.6, 0.0, 1, 1, Vector2(0.65, 1), 0.0, -2.4999995, 1, 1, Vector2(0.85, 0.5), -2.4999995, -3.333334, 1, 1, Vector2(1, 0), -3.333334, 0.0, 1, 1]
+point_count = 5
+
+[sub_resource type="CurveTexture" id="CurveTexture_nukne"]
+curve = SubResource("Curve_mwe37")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_0cd8b"]
+lifetime_randomness = 0.3
+emission_shape_offset = Vector3(-26, 0, 0)
+emission_shape = 1
+emission_sphere_radius = 10.0
+direction = Vector3(-1, 0, 0)
+spread = 20.0
+initial_velocity_min = 25.0
+initial_velocity_max = 60.0
+gravity = Vector3(0, -34, 0)
+damping_min = 35.0
+damping_max = 65.0
+scale_min = 0.8
+scale_max = 1.45
+scale_curve = SubResource("CurveTexture_nukne")
+color_ramp = SubResource("GradientTexture1D_oep04")
+
+[sub_resource type="Gradient" id="Gradient_ix4mn"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.12, 0.28)
+colors = PackedColorArray(1, 0.4, 0.101960786, 1, 0.7019608, 0.105882354, 0.105882354, 1, 0.16862746, 0.105882354, 0.11764706, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_0n0b8"]
+gradient = SubResource("Gradient_ix4mn")
+
+[sub_resource type="Curve" id="Curve_sg1my"]
+_data = [Vector2(0, 0.75), 0.0, 1.2499999, 1, 1, Vector2(0.2, 1), 1.2499999, 0.0, 1, 1, Vector2(0.6, 1), 0.0, -1.8, 1, 1, Vector2(0.85, 0.55), -1.8, -3.6666675, 1, 1, Vector2(1, 0), -3.6666675, 0.0, 1, 1]
+point_count = 5
+
+[sub_resource type="CurveTexture" id="CurveTexture_dkoux"]
+curve = SubResource("Curve_sg1my")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_0prta"]
+lifetime_randomness = 0.3
+emission_shape = 1
+emission_sphere_radius = 8.0
+spread = 82.0
+initial_velocity_min = 45.0
+initial_velocity_max = 125.0
+gravity = Vector3(0, -45, 0)
+damping_min = 65.0
+damping_max = 110.0
+scale_min = 1.2
+scale_max = 2.2
+scale_curve = SubResource("CurveTexture_dkoux")
+color_ramp = SubResource("GradientTexture1D_0n0b8")
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_b1snt"]
+frequency = 0.045
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_5squn"]
+width = 128
+height = 128
+noise = SubResource("FastNoiseLite_b1snt")
+seamless = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_w617v"]
+resource_local_to_scene = true
+shader = ExtResource("2_0prta")
+shader_parameter/noise_tex = SubResource("NoiseTexture2D_5squn")
+shader_parameter/canvas_size = null
+shader_parameter/origin_px = null
+shader_parameter/anim_fps = null
+shader_parameter/launch_progress = null
+shader_parameter/nozzle_x = null
+shader_parameter/jet_presence = null
+shader_parameter/explode_progress = null
+shader_parameter/flash_amount = null
+shader_parameter/use_occlusion = null
+shader_parameter/occlusion_dists = null
+shader_parameter/flow_speed = null
+shader_parameter/alpha_cutoff = null
+shader_parameter/color_core = null
+shader_parameter/color_yellow = null
+shader_parameter/color_orange = null
+shader_parameter/color_red = null
+shader_parameter/color_smoke = null
+
+[sub_resource type="Gradient" id="Gradient_1dmkv"]
+interpolation_mode = 1
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_tmpyd"]
+gradient = SubResource("Gradient_1dmkv")
+width = 2
+height = 2
+
+[sub_resource type="Gradient" id="Gradient_kjr2p"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.25, 0.55, 0.82)
+colors = PackedColorArray(1, 0.96862745, 0.8392157, 1, 1, 0.8, 0.2, 1, 1, 0.4, 0.101960786, 1, 0.7019608, 0.105882354, 0.105882354, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_ya2pa"]
+gradient = SubResource("Gradient_kjr2p")
+
+[sub_resource type="Curve" id="Curve_21qgh"]
+_data = [Vector2(0, 1), 0.0, 0.0, 1, 1, Vector2(0.55, 1), 0.0, -50.00005, 1, 1, Vector2(0.56, 0.5), -50.00005, 0.0, 1, 1, Vector2(0.95, 0.5), 0.0, -9.999997, 1, 1, Vector2(1, 0), -9.999997, 0.0, 1, 1]
+point_count = 5
+
+[sub_resource type="CurveTexture" id="CurveTexture_peh0l"]
+curve = SubResource("Curve_21qgh")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_w617v"]
+lifetime_randomness = 0.35
+emission_shape_offset = Vector3(-6, 0, 0)
+emission_shape = 1
+emission_sphere_radius = 16.0
+inherit_velocity_ratio = 0.15
+direction = Vector3(-1, 0, 0)
+spread = 22.0
+initial_velocity_min = 65.0
+initial_velocity_max = 145.0
+gravity = Vector3(0, 14, 0)
+damping_min = 60.0
+damping_max = 110.0
+scale_min = 0.5
+scale_curve = SubResource("CurveTexture_peh0l")
+color_ramp = SubResource("GradientTexture1D_ya2pa")
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_cgq2a"]
+light_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_eole1"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.3, 0.62, 0.85)
+colors = PackedColorArray(1, 0.96862745, 0.8392157, 1, 1, 0.8, 0.2, 1, 1, 0.4, 0.101960786, 1, 0.7019608, 0.105882354, 0.105882354, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_buemr"]
+gradient = SubResource("Gradient_eole1")
+
+[sub_resource type="Curve" id="Curve_oep04"]
+_data = [Vector2(0, 1), 0.0, 0.0, 1, 1, Vector2(0.55, 1), 0.0, -35.000034, 1, 1, Vector2(0.56, 0.65), -35.000034, -0.4687499, 1, 1, Vector2(0.88, 0.5), -0.4687499, -4.1666665, 1, 1, Vector2(1, 0), -4.1666665, 0.0, 1, 1]
+point_count = 5
+
+[sub_resource type="CurveTexture" id="CurveTexture_mwe37"]
+curve = SubResource("Curve_oep04")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_cgq2a"]
+lifetime_randomness = 0.35
+emission_shape = 1
+emission_sphere_radius = 8.0
+spread = 82.0
+initial_velocity_min = 90.0
+initial_velocity_max = 200.0
+gravity = Vector3(0, 210, 0)
+damping_min = 110.0
+damping_max = 180.0
+scale_min = 0.5
+scale_max = 0.75
+scale_curve = SubResource("CurveTexture_mwe37")
+color_ramp = SubResource("GradientTexture1D_buemr")
+
+[sub_resource type="Gradient" id="Gradient_qy8io"]
+interpolation_mode = 1
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ix4mn"]
+gradient = SubResource("Gradient_qy8io")
+width = 2
+height = 6
+
+[sub_resource type="Gradient" id="Gradient_0n0b8"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.4, 0.72)
+colors = PackedColorArray(1, 0.96862745, 0.8392157, 1, 1, 0.8, 0.2, 1, 1, 0.4, 0.101960786, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_sg1my"]
+gradient = SubResource("Gradient_0n0b8")
+
+[sub_resource type="Curve" id="Curve_dkoux"]
+_data = [Vector2(0, 1), 0.0, -0.33333328, 1, 1, Vector2(0.45, 0.85), -0.33333328, -1.0, 1, 1, Vector2(0.85, 0.45), -1.0, -3.0000005, 1, 1, Vector2(1, 0), -3.0000005, 0.0, 1, 1]
+point_count = 4
+
+[sub_resource type="CurveTexture" id="CurveTexture_hpwaf"]
+curve = SubResource("Curve_dkoux")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_eole1"]
+lifetime_randomness = 0.3
+particle_flag_align_y = true
+emission_shape = 1
+emission_sphere_radius = 8.0
+spread = 82.0
+initial_velocity_min = 190.0
+initial_velocity_max = 360.0
+gravity = Vector3(0, 60, 0)
+damping_min = 140.0
+damping_max = 220.0
+scale_min = 0.85
+scale_max = 1.35
+scale_curve = SubResource("CurveTexture_hpwaf")
+color_ramp = SubResource("GradientTexture1D_sg1my")
+
+[node name="GreatFireballVisual" type="Node2D" unique_id=1808020512]
+script = ExtResource("1_0cd8b")
+
+[node name="SmokeParticles" type="GPUParticles2D" parent="." unique_id=246112631]
+texture_filter = 1
+material = SubResource("CanvasItemMaterial_w617v")
+emitting = false
+amount = 30
+texture = SubResource("GradientTexture2D_eole1")
+lifetime = 0.62
+process_material = SubResource("ParticleProcessMaterial_0cd8b")
+
+[node name="ExplosionSmoke" type="GPUParticles2D" parent="." unique_id=209528354]
+texture_filter = 1
+material = SubResource("CanvasItemMaterial_w617v")
+emitting = false
+amount = 34
+texture = SubResource("GradientTexture2D_eole1")
+lifetime = 0.9
+one_shot = true
+explosiveness = 0.9
+process_material = SubResource("ParticleProcessMaterial_0prta")
+
+[node name="FireballBody" type="ColorRect" parent="." unique_id=1511575179]
+texture_filter = 1
+material = SubResource("ShaderMaterial_w617v")
+offset_left = -112.0
+offset_top = -64.0
+offset_right = 64.0
+offset_bottom = 64.0
+mouse_filter = 2
+
+[node name="SparkParticles" type="GPUParticles2D" parent="." unique_id=1626450442]
+texture_filter = 1
+material = SubResource("CanvasItemMaterial_w617v")
+emitting = false
+amount = 44
+texture = SubResource("GradientTexture2D_tmpyd")
+lifetime = 0.4
+randomness = 0.3
+process_material = SubResource("ParticleProcessMaterial_w617v")
+
+[node name="ExplosionSparks" type="GPUParticles2D" parent="." unique_id=1810618178]
+texture_filter = 1
+material = SubResource("CanvasItemMaterial_cgq2a")
+emitting = false
+amount = 18
+texture = SubResource("GradientTexture2D_tmpyd")
+lifetime = 0.24
+one_shot = true
+explosiveness = 0.96
+randomness = 0.25
+process_material = SubResource("ParticleProcessMaterial_cgq2a")
+
+[node name="ExplosionStreaks" type="GPUParticles2D" parent="." unique_id=1324473566]
+texture_filter = 1
+material = SubResource("CanvasItemMaterial_cgq2a")
+emitting = false
+amount = 20
+texture = SubResource("GradientTexture2D_ix4mn")
+lifetime = 0.18
+one_shot = true
+explosiveness = 0.98
+process_material = SubResource("ParticleProcessMaterial_eole1")

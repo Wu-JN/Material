@@ -1,0 +1,499 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://great_fireball/demo_stage.gd" id="1_e2nco"]
+[ext_resource type="PackedScene" path="res://vfx/pixel_vfx_layer.tscn" id="2_d38xy"]
+[ext_resource type="Script" path="res://vfx/pixel_vfx_layer.gd" id="3_qbx2j"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_745tc"]
+size = Vector2(512, 58)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ebio7"]
+size = Vector2(24, 120)
+
+[node name="DemoStage" type="Node2D" unique_id=1624131907]
+script = ExtResource("1_e2nco")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1966052973]
+position = Vector2(240, 135)
+
+[node name="CanvasModulate" type="CanvasModulate" parent="." unique_id=1670137550]
+color = Color(0.5568628, 0.5176471, 0.6, 1)
+
+[node name="Sky" type="ColorRect" parent="." unique_id=758203188]
+offset_left = -16.0
+offset_top = -16.0
+offset_right = 496.0
+offset_bottom = 286.0
+mouse_filter = 2
+color = Color(0.14901961, 0.1254902, 0.1882353, 1)
+
+[node name="DistantHillA" type="ColorRect" parent="." unique_id=564899272]
+offset_left = -16.0
+offset_top = 168.0
+offset_right = 160.0
+offset_bottom = 212.0
+mouse_filter = 2
+color = Color(0.1764706, 0.14509805, 0.22352941, 1)
+
+[node name="DistantHillB" type="ColorRect" parent="." unique_id=669997459]
+offset_left = 130.0
+offset_top = 156.0
+offset_right = 320.0
+offset_bottom = 212.0
+mouse_filter = 2
+color = Color(0.16470589, 0.13333334, 0.21176471, 1)
+
+[node name="DistantHillC" type="ColorRect" parent="." unique_id=164171233]
+offset_left = 300.0
+offset_top = 172.0
+offset_right = 496.0
+offset_bottom = 212.0
+mouse_filter = 2
+color = Color(0.1764706, 0.14509805, 0.22352941, 1)
+
+[node name="Ground" type="StaticBody2D" parent="." unique_id=1253821783]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground" unique_id=462160387]
+position = Vector2(240, 241)
+shape = SubResource("RectangleShape2D_745tc")
+
+[node name="GroundBase" type="ColorRect" parent="Ground" unique_id=149955311]
+offset_left = -16.0
+offset_top = 212.0
+offset_right = 496.0
+offset_bottom = 286.0
+mouse_filter = 2
+color = Color(0.23137255, 0.18039216, 0.24313726, 1)
+
+[node name="GroundTop" type="ColorRect" parent="Ground" unique_id=1826063081]
+offset_left = -16.0
+offset_top = 212.0
+offset_right = 496.0
+offset_bottom = 216.0
+mouse_filter = 2
+color = Color(0.32156864, 0.25882354, 0.3372549, 1)
+
+[node name="GroundTrim" type="ColorRect" parent="Ground" unique_id=857492171]
+offset_left = -16.0
+offset_top = 216.0
+offset_right = 496.0
+offset_bottom = 218.0
+mouse_filter = 2
+color = Color(0.27450982, 0.21960784, 0.29411766, 1)
+
+[node name="Tile_0" type="ColorRect" parent="Ground" unique_id=942347180]
+offset_top = 224.0
+offset_right = 22.0
+offset_bottom = 228.0
+mouse_filter = 2
+color = Color(0.29411766, 0.23137255, 0.30980393, 1)
+
+[node name="Tile_1" type="ColorRect" parent="Ground" unique_id=452886602]
+offset_left = 48.0
+offset_top = 234.0
+offset_right = 70.0
+offset_bottom = 238.0
+mouse_filter = 2
+color = Color(0.29411766, 0.23137255, 0.30980393, 1)
+
+[node name="Tile_2" type="ColorRect" parent="Ground" unique_id=1298312352]
+offset_left = 80.0
+offset_top = 244.0
+offset_right = 102.0
+offset_bottom = 248.0
+mouse_filter = 2
+color = Color(0.29411766, 0.23137255, 0.30980393, 1)
+
+[node name="Tile_3" type="ColorRect" parent="Ground" unique_id=2139056325]
+offset_left = 128.0
+offset_top = 224.0
+offset_right = 150.0
+offset_bottom = 228.0
+mouse_filter = 2
+color = Color(0.29411766, 0.23137255, 0.30980393, 1)
+
+[node name="Tile_4" type="ColorRect" parent="Ground" unique_id=2097669997]
+offset_left = 160.0
+offset_top = 234.0
+offset_right = 182.0
+offset_bottom = 238.0
+mouse_filter = 2
+color = Color(0.29411766, 0.23137255, 0.30980393, 1)
+
+[node name="Tile_5" type="ColorRect" parent="Ground" unique_id=676992]
+offset_left = 208.0
+offset_top = 244.0
+offset_right = 230.0
+offset_bottom = 248.0
+mouse_filter = 2
+color = Color(0.29411766, 0.23137255, 0.30980393, 1)
+
+[node name="Tile_6" type="ColorRect" parent="Ground" unique_id=471648458]
+offset_left = 240.0
+offset_top = 224.0
+offset_right = 262.0
+offset_bottom = 228.0
+mouse_filter = 2
+color = Color(0.29411766, 0.23137255, 0.30980393, 1)
+
+[node name="Tile_7" type="ColorRect" parent="Ground" unique_id=643724304]
+offset_left = 288.0
+offset_top = 234.0
+offset_right = 310.0
+offset_bottom = 238.0
+mouse_filter = 2
+color = Color(0.29411766, 0.23137255, 0.30980393, 1)
+
+[node name="Tile_8" type="ColorRect" parent="Ground" unique_id=1318476974]
+offset_left = 320.0
+offset_top = 244.0
+offset_right = 342.0
+offset_bottom = 248.0
+mouse_filter = 2
+color = Color(0.29411766, 0.23137255, 0.30980393, 1)
+
+[node name="Tile_9" type="ColorRect" parent="Ground" unique_id=488277995]
+offset_left = 368.0
+offset_top = 224.0
+offset_right = 390.0
+offset_bottom = 228.0
+mouse_filter = 2
+color = Color(0.29411766, 0.23137255, 0.30980393, 1)
+
+[node name="Tile_10" type="ColorRect" parent="Ground" unique_id=1005366883]
+offset_left = 400.0
+offset_top = 234.0
+offset_right = 422.0
+offset_bottom = 238.0
+mouse_filter = 2
+color = Color(0.29411766, 0.23137255, 0.30980393, 1)
+
+[node name="Tile_11" type="ColorRect" parent="Ground" unique_id=73494496]
+offset_left = 448.0
+offset_top = 244.0
+offset_right = 470.0
+offset_bottom = 248.0
+mouse_filter = 2
+color = Color(0.29411766, 0.23137255, 0.30980393, 1)
+
+[node name="Caster" type="Node2D" parent="." unique_id=78932067]
+
+[node name="Legs" type="ColorRect" parent="Caster" unique_id=1136966027]
+offset_left = 58.0
+offset_top = 200.0
+offset_right = 63.0
+offset_bottom = 212.0
+mouse_filter = 2
+color = Color(0.11372549, 0.101960786, 0.16862746, 1)
+
+[node name="LegBack" type="ColorRect" parent="Caster" unique_id=583818474]
+offset_left = 65.0
+offset_top = 200.0
+offset_right = 70.0
+offset_bottom = 212.0
+mouse_filter = 2
+color = Color(0.09019608, 0.078431375, 0.13725491, 1)
+
+[node name="Torso" type="ColorRect" parent="Caster" unique_id=426277957]
+offset_left = 56.0
+offset_top = 184.0
+offset_right = 70.0
+offset_bottom = 200.0
+mouse_filter = 2
+color = Color(0.14117648, 0.13333334, 0.21960784, 1)
+
+[node name="Collar" type="ColorRect" parent="Caster" unique_id=195111740]
+offset_left = 55.0
+offset_top = 182.0
+offset_right = 71.0
+offset_bottom = 186.0
+mouse_filter = 2
+color = Color(0.2, 0.19215687, 0.30588236, 1)
+
+[node name="Head" type="ColorRect" parent="Caster" unique_id=882700968]
+offset_left = 58.0
+offset_top = 174.0
+offset_right = 68.0
+offset_bottom = 184.0
+mouse_filter = 2
+color = Color(0.16470589, 0.14901961, 0.24705882, 1)
+
+[node name="Headband" type="ColorRect" parent="Caster" unique_id=1520010550]
+offset_left = 57.0
+offset_top = 176.0
+offset_right = 69.0
+offset_bottom = 178.0
+mouse_filter = 2
+color = Color(0.6, 0.6392157, 0.70980394, 1)
+
+[node name="Arm" type="ColorRect" parent="Caster" unique_id=113855550]
+offset_left = 66.0
+offset_top = 185.0
+offset_right = 74.0
+offset_bottom = 189.0
+mouse_filter = 2
+color = Color(0.14117648, 0.13333334, 0.21960784, 1)
+
+[node name="Hand" type="ColorRect" parent="Caster" unique_id=712328374]
+offset_left = 73.0
+offset_top = 185.0
+offset_right = 76.0
+offset_bottom = 188.0
+mouse_filter = 2
+color = Color(0.23921569, 0.21176471, 0.29803923, 1)
+
+[node name="HairBack" type="ColorRect" parent="Caster" unique_id=827324870]
+offset_left = 54.0
+offset_top = 175.0
+offset_right = 59.0
+offset_bottom = 181.0
+mouse_filter = 2
+color = Color(0.08627451, 0.07450981, 0.12941177, 1)
+
+[node name="MouthMarker" type="Marker2D" parent="." unique_id=368610374]
+position = Vector2(78, 182)
+
+[node name="TargetWall" type="StaticBody2D" parent="." unique_id=798834172]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TargetWall" unique_id=986395864]
+position = Vector2(356, 152)
+shape = SubResource("RectangleShape2D_ebio7")
+
+[node name="WallVisual" type="Node2D" parent="TargetWall" unique_id=1020475179]
+
+[node name="Mortar" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1419463502]
+offset_left = 344.0
+offset_top = 92.0
+offset_right = 368.0
+offset_bottom = 212.0
+mouse_filter = 2
+color = Color(0.18039216, 0.15686275, 0.21176471, 1)
+
+[node name="Brick_0_0" type="ColorRect" parent="TargetWall/WallVisual" unique_id=997301259]
+offset_left = 345.0
+offset_top = 93.0
+offset_right = 355.0
+offset_bottom = 103.0
+mouse_filter = 2
+color = Color(0.43137255, 0.39607844, 0.47058824, 1)
+
+[node name="Brick_0_1" type="ColorRect" parent="TargetWall/WallVisual" unique_id=858419037]
+offset_left = 357.0
+offset_top = 93.0
+offset_right = 367.0
+offset_bottom = 103.0
+mouse_filter = 2
+color = Color(0.43137255, 0.39607844, 0.47058824, 1)
+
+[node name="Brick_1_0" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1040750015]
+offset_left = 345.0
+offset_top = 105.0
+offset_right = 349.0
+offset_bottom = 115.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_1_1" type="ColorRect" parent="TargetWall/WallVisual" unique_id=678286568]
+offset_left = 351.0
+offset_top = 105.0
+offset_right = 361.0
+offset_bottom = 115.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_1_2" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1389238674]
+offset_left = 363.0
+offset_top = 105.0
+offset_right = 367.0
+offset_bottom = 115.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_2_0" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1891489865]
+offset_left = 345.0
+offset_top = 117.0
+offset_right = 355.0
+offset_bottom = 127.0
+mouse_filter = 2
+color = Color(0.43137255, 0.39607844, 0.47058824, 1)
+
+[node name="Brick_2_1" type="ColorRect" parent="TargetWall/WallVisual" unique_id=2144998567]
+offset_left = 357.0
+offset_top = 117.0
+offset_right = 367.0
+offset_bottom = 127.0
+mouse_filter = 2
+color = Color(0.43137255, 0.39607844, 0.47058824, 1)
+
+[node name="Brick_3_0" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1635470016]
+offset_left = 345.0
+offset_top = 129.0
+offset_right = 349.0
+offset_bottom = 139.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_3_1" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1799467195]
+offset_left = 351.0
+offset_top = 129.0
+offset_right = 361.0
+offset_bottom = 139.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_3_2" type="ColorRect" parent="TargetWall/WallVisual" unique_id=198117268]
+offset_left = 363.0
+offset_top = 129.0
+offset_right = 367.0
+offset_bottom = 139.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_4_0" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1855412377]
+offset_left = 345.0
+offset_top = 141.0
+offset_right = 355.0
+offset_bottom = 151.0
+mouse_filter = 2
+color = Color(0.43137255, 0.39607844, 0.47058824, 1)
+
+[node name="Brick_4_1" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1832676195]
+offset_left = 357.0
+offset_top = 141.0
+offset_right = 367.0
+offset_bottom = 151.0
+mouse_filter = 2
+color = Color(0.43137255, 0.39607844, 0.47058824, 1)
+
+[node name="Brick_5_0" type="ColorRect" parent="TargetWall/WallVisual" unique_id=103962776]
+offset_left = 345.0
+offset_top = 153.0
+offset_right = 349.0
+offset_bottom = 163.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_5_1" type="ColorRect" parent="TargetWall/WallVisual" unique_id=796598157]
+offset_left = 351.0
+offset_top = 153.0
+offset_right = 361.0
+offset_bottom = 163.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_5_2" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1443609271]
+offset_left = 363.0
+offset_top = 153.0
+offset_right = 367.0
+offset_bottom = 163.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_6_0" type="ColorRect" parent="TargetWall/WallVisual" unique_id=341601904]
+offset_left = 345.0
+offset_top = 165.0
+offset_right = 355.0
+offset_bottom = 175.0
+mouse_filter = 2
+color = Color(0.43137255, 0.39607844, 0.47058824, 1)
+
+[node name="Brick_6_1" type="ColorRect" parent="TargetWall/WallVisual" unique_id=33481646]
+offset_left = 357.0
+offset_top = 165.0
+offset_right = 367.0
+offset_bottom = 175.0
+mouse_filter = 2
+color = Color(0.43137255, 0.39607844, 0.47058824, 1)
+
+[node name="Brick_7_0" type="ColorRect" parent="TargetWall/WallVisual" unique_id=542901659]
+offset_left = 345.0
+offset_top = 177.0
+offset_right = 349.0
+offset_bottom = 187.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_7_1" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1027284028]
+offset_left = 351.0
+offset_top = 177.0
+offset_right = 361.0
+offset_bottom = 187.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_7_2" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1843069118]
+offset_left = 363.0
+offset_top = 177.0
+offset_right = 367.0
+offset_bottom = 187.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_8_0" type="ColorRect" parent="TargetWall/WallVisual" unique_id=866936048]
+offset_left = 345.0
+offset_top = 189.0
+offset_right = 355.0
+offset_bottom = 199.0
+mouse_filter = 2
+color = Color(0.43137255, 0.39607844, 0.47058824, 1)
+
+[node name="Brick_8_1" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1355034764]
+offset_left = 357.0
+offset_top = 189.0
+offset_right = 367.0
+offset_bottom = 199.0
+mouse_filter = 2
+color = Color(0.43137255, 0.39607844, 0.47058824, 1)
+
+[node name="Brick_9_0" type="ColorRect" parent="TargetWall/WallVisual" unique_id=472168009]
+offset_left = 345.0
+offset_top = 201.0
+offset_right = 349.0
+offset_bottom = 211.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_9_1" type="ColorRect" parent="TargetWall/WallVisual" unique_id=409944780]
+offset_left = 351.0
+offset_top = 201.0
+offset_right = 361.0
+offset_bottom = 211.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Brick_9_2" type="ColorRect" parent="TargetWall/WallVisual" unique_id=237499231]
+offset_left = 363.0
+offset_top = 201.0
+offset_right = 367.0
+offset_bottom = 211.0
+mouse_filter = 2
+color = Color(0.36862746, 0.3372549, 0.40784314, 1)
+
+[node name="Cap" type="ColorRect" parent="TargetWall/WallVisual" unique_id=1685018589]
+offset_left = 342.0
+offset_top = 88.0
+offset_right = 370.0
+offset_bottom = 93.0
+mouse_filter = 2
+color = Color(0.49803922, 0.4627451, 0.5411765, 1)
+
+[node name="PixelVFXLayer" type="CanvasLayer" parent="." unique_id=544511569 node_paths=PackedStringArray("main_camera") instance=ExtResource("2_d38xy")]
+script = ExtResource("3_qbx2j")
+main_camera = NodePath("../Camera2D")
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=881919107]
+layer = 2
+
+[node name="StatusLabel" type="Label" parent="UI" unique_id=472581788]
+offset_left = 10.0
+offset_top = 8.0
+offset_right = 380.0
+offset_bottom = 28.0
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.91764706, 0.89411765, 0.9490196, 1)
+theme_override_colors/font_shadow_color = Color(0.09019608, 0.07058824, 0.11764706, 1)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+text = "[Space / Click] Cast (SubViewport VFX)  |  [W] Wall: ON"
