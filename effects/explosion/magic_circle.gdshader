@@ -92,22 +92,22 @@ void fragment() {
 		vec3 star_col = mix(col_inner, mix(col_hot, vec3(1.0), 0.55), hot_core);
 		COLOR = vec4(star_col * max(glow_intensity, 1.0) * light_strength * layer_hdr_mult, 1.0);
 	} else if (pattern_mode == 1) {
-		// Crisp thin leading pressure ring + broken radial speed streaks (16 FPS).
+		// Crisp thin leading pressure ring + broken radial speed streaks (seamless unit-circle noise).
 		float step_t = pvfx_step_time(anim_time, 16.0);
 		float norm_a = (angle + PI) / TAU;
-		float coarse_sec = floor(norm_a * 32.0);
-		float fine_sec = floor(norm_a * 72.0);
-		float coarse_jag = (pvfx_hash21(vec2(coarse_sec, floor(step_t * 8.0) + 1.7 + seed_offset)) - 0.5) * 0.06;
-		float fine_jag = (pvfx_hash21(vec2(fine_sec, floor(ring_radius * 28.0) + 9.3 + seed_offset)) - 0.5) * 0.032;
+		vec2 dir = vec2(cos(angle), sin(angle));
+		float coarse_jag = (pvfx_value_noise(dir * 5.2 + vec2(floor(step_t * 8.0) * 1.7, seed_offset)) - 0.5) * 0.06;
+		float fine_jag = (pvfx_value_noise(dir * 12.5 + vec2(floor(ring_radius * 28.0) * 0.9, seed_offset + 9.3)) - 0.5) * 0.032;
 		float jitter = coarse_jag + fine_jag;
 
 		float lead_band = mc_band_mask(r + jitter, ring_radius, ring_width * 0.32);
 		float echo_band = mc_band_mask(r - jitter * 0.6, max(ring_radius - ring_width * 1.35, 0.0), ring_width * 0.16);
 		float streak_phase = abs(fract(norm_a * 28.0) - 0.5);
-		float streak_keep = step(0.60, pvfx_hash21(vec2(floor(norm_a * 28.0), floor(step_t * 12.0) + 2.1 + seed_offset)));
+		int streak_sec = pvfx_imod(int(floor(norm_a * 28.0)), 28);
+		float streak_keep = step(0.60, pvfx_hash21(vec2(float(streak_sec), floor(step_t * 12.0) + 2.1 + seed_offset)));
 		float streaks = step(streak_phase, 0.08) * streak_keep * step(max(ring_radius - ring_width * 2.2, 0.0), r) * step(r, ring_radius - ring_width * 0.35);
 
-		float gap_hash = pvfx_hash21(vec2(coarse_sec * 1.9, floor(step_t * 10.0) + 4.1 + seed_offset));
+		float gap_hash = pvfx_value_noise(dir * 6.5 + vec2(floor(step_t * 10.0) * 0.7, seed_offset + 4.1));
 		float sector_gap = step(dissolve_progress * 0.78, gap_hash);
 		float notch = step(dissolve_progress * 0.90, pvfx_hash21(floor(snapped_uv * res * 0.5) + vec2(seed_offset, seed_offset * 0.37)) * 0.85 + 0.15);
 		if (max(max(lead_band, echo_band), streaks) * notch * sector_gap < 0.5 || r > 0.99) {

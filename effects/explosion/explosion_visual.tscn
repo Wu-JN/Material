@@ -59,7 +59,7 @@ shader_parameter/layer_hdr_mult = 0.96
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ground_wave"]
 shader = ExtResource("2_mc_shader")
 shader_parameter/pattern_mode = 1
-shader_parameter/pixel_res = 360.0
+shader_parameter/pixel_res = 304.0
 shader_parameter/anim_time = 0.0
 shader_parameter/ring_radius = 0.08
 shader_parameter/ring_width = 0.07
@@ -87,83 +87,34 @@ shader_parameter/glow_intensity = 2.2
 shader_parameter/light_strength = 0.6
 shader_parameter/layer_hdr_mult = 1.0
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_pillar"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cloud_color"]
 shader = ExtResource("3_ep_shader")
-shader_parameter/shape_mode = 0
-shader_parameter/pixel_res = Vector2(192, 170)
+shader_parameter/pixel_res = Vector2(320, 220)
 shader_parameter/fps_step = 16.0
 shader_parameter/rise_progress = 0.0
-shader_parameter/expand_progress = 1.0
-shader_parameter/cascade_progress = 1.0
-shader_parameter/collar_drop = 0.0
-shader_parameter/dissolve_progress = 0.0
-shader_parameter/beam_collapse = 0.0
-shader_parameter/scroll_speed = 3.2
-shader_parameter/noise_turbulence = 0.55
-shader_parameter/glow_intensity = 2.2
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_pillar_core_light"]
-shader = ExtResource("4_ec_shader")
-shader_parameter/shape_mode = 0
-shader_parameter/pixel_res = Vector2(192, 170)
-shader_parameter/fps_step = 16.0
-shader_parameter/rise_progress = 0.0
-shader_parameter/expand_progress = 1.0
-shader_parameter/cascade_progress = 1.0
-shader_parameter/dissolve_progress = 0.0
-shader_parameter/beam_collapse = 0.0
-shader_parameter/scroll_speed = 3.2
-shader_parameter/noise_turbulence = 0.55
-shader_parameter/glow_intensity = 2.2
-shader_parameter/light_strength = 0.52
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_dome"]
-shader = ExtResource("3_ep_shader")
-shader_parameter/shape_mode = 1
-shader_parameter/pixel_res = Vector2(296, 148)
-shader_parameter/fps_step = 16.0
-shader_parameter/rise_progress = 1.0
-shader_parameter/expand_progress = 0.55
 shader_parameter/cascade_progress = 0.0
-shader_parameter/collar_drop = 0.0
+shader_parameter/surge_progress = 0.0
 shader_parameter/dissolve_progress = 0.0
 shader_parameter/beam_collapse = 0.0
-shader_parameter/scroll_speed = 2.1
+shader_parameter/scroll_speed = 1.8
 shader_parameter/noise_turbulence = 0.55
 shader_parameter/heat_shift = 0.0
 shader_parameter/glow_intensity = 2.2
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_dome_core_light"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cloud_light"]
 shader = ExtResource("4_ec_shader")
-shader_parameter/shape_mode = 1
-shader_parameter/pixel_res = Vector2(296, 148)
+shader_parameter/pixel_res = Vector2(320, 220)
 shader_parameter/fps_step = 16.0
-shader_parameter/rise_progress = 1.0
-shader_parameter/expand_progress = 0.55
+shader_parameter/rise_progress = 0.0
 shader_parameter/cascade_progress = 0.0
+shader_parameter/surge_progress = 0.0
 shader_parameter/dissolve_progress = 0.0
 shader_parameter/beam_collapse = 0.0
-shader_parameter/scroll_speed = 2.1
+shader_parameter/scroll_speed = 1.8
 shader_parameter/noise_turbulence = 0.55
 shader_parameter/heat_shift = 0.0
 shader_parameter/glow_intensity = 2.2
-shader_parameter/light_strength = 0.34
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_base_cloud"]
-shader = ExtResource("3_ep_shader")
-shader_parameter/shape_mode = 2
-shader_parameter/pixel_res = Vector2(280, 70)
-shader_parameter/fps_step = 16.0
-shader_parameter/rise_progress = 1.0
-shader_parameter/expand_progress = 0.1
-shader_parameter/cascade_progress = 1.0
-shader_parameter/collar_drop = 0.0
-shader_parameter/dissolve_progress = 0.0
-shader_parameter/beam_collapse = 0.0
-shader_parameter/scroll_speed = 3.8
-shader_parameter/noise_turbulence = 0.55
-shader_parameter/heat_shift = 0.18
-shader_parameter/glow_intensity = 2.2
+shader_parameter/light_strength = 0.36
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_singularity"]
 shader = ExtResource("2_mc_shader")
@@ -181,7 +132,7 @@ shader_parameter/hdr_scale = 1.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_particle_soft"]
 shader = ExtResource("8_dither_shader")
-shader_parameter/alpha_scale = 0.72
+shader_parameter/alpha_scale = 0.55
 shader_parameter/translucent = true
 shader_parameter/hdr_scale = 1.0
 
@@ -310,9 +261,9 @@ direction = Vector3(0, -1, 0)
 spread = 28.0
 initial_velocity_min = 12.0
 initial_velocity_max = 26.0
-gravity = Vector3(4, -28, 0)
-scale_min = 0.9
-scale_max = 2.0
+gravity = Vector3(4, -22, 0)
+scale_min = 0.7
+scale_max = 1.4
 
 [node name="ExplosionVisual" type="Node2D"]
 texture_filter = 1
@@ -337,43 +288,31 @@ offset_bottom = 104.0
 pivot_offset = Vector2(104, 104)
 mouse_filter = 2
 
+[node name="AftermathSmoke" type="GPUParticles2D" parent="ColorLayer"]
+z_index = -3
+texture_filter = 1
+material = SubResource("ShaderMaterial_particle_soft")
+position = Vector2(0, -6)
+emitting = false
+amount = 32
+texture = SubResource("GradientTexture2D_smoke_puff")
+lifetime = 1.35
+use_fixed_seed = true
+seed = 105
+process_material = SubResource("ParticleProcessMaterial_smoke")
+
 [node name="BlastBody" type="Node2D" parent="ColorLayer"]
 z_index = 5
 
-[node name="FirePillar" type="ColorRect" parent="ColorLayer/BlastBody"]
+[node name="MushroomCloudColor" type="ColorRect" parent="ColorLayer/BlastBody"]
 visible = false
-z_index = 0
 texture_filter = 1
-material = SubResource("ShaderMaterial_pillar")
-offset_left = -96.0
-offset_top = -152.0
-offset_right = 96.0
-offset_bottom = 18.0
-pivot_offset = Vector2(96, 152)
-mouse_filter = 2
-
-[node name="FireDome" type="ColorRect" parent="ColorLayer/BlastBody"]
-visible = false
-z_index = 1
-texture_filter = 1
-material = SubResource("ShaderMaterial_dome")
-offset_left = -148.0
-offset_top = -206.0
-offset_right = 148.0
-offset_bottom = -58.0
-pivot_offset = Vector2(148, 86)
-mouse_filter = 2
-
-[node name="BaseCloudRing" type="ColorRect" parent="ColorLayer/BlastBody"]
-visible = false
-z_index = 2
-texture_filter = 1
-material = SubResource("ShaderMaterial_base_cloud")
-offset_left = -140.0
-offset_top = -42.0
-offset_right = 140.0
-offset_bottom = 28.0
-pivot_offset = Vector2(140, 44)
+material = SubResource("ShaderMaterial_cloud_color")
+offset_left = -160.0
+offset_top = -204.0
+offset_right = 160.0
+offset_bottom = 16.0
+pivot_offset = Vector2(160, 204)
 mouse_filter = 2
 
 [node name="Particles" type="Node2D" parent="ColorLayer"]
@@ -411,18 +350,6 @@ lifetime = 1.0
 use_fixed_seed = true
 seed = 104
 process_material = SubResource("ParticleProcessMaterial_ash")
-
-[node name="AftermathSmoke" type="GPUParticles2D" parent="ColorLayer/Particles"]
-texture_filter = 1
-material = SubResource("ShaderMaterial_particle_soft")
-position = Vector2(0, -6)
-emitting = false
-amount = 36
-texture = SubResource("GradientTexture2D_smoke_puff")
-lifetime = 1.45
-use_fixed_seed = true
-seed = 105
-process_material = SubResource("ParticleProcessMaterial_smoke")
 
 [node name="LightLayer" type="Node2D" parent="."]
 texture_filter = 1
@@ -487,11 +414,11 @@ scale = Vector2(1, 0.5)
 visible = false
 texture_filter = 1
 material = SubResource("ShaderMaterial_ground_wave")
-offset_left = -192.0
-offset_top = -192.0
-offset_right = 192.0
-offset_bottom = 192.0
-pivot_offset = Vector2(192, 192)
+offset_left = -152.0
+offset_top = -152.0
+offset_right = 152.0
+offset_bottom = 152.0
+pivot_offset = Vector2(152, 152)
 mouse_filter = 2
 
 [node name="SkyMagicLowerPivot" type="Node2D" parent="LightLayer"]
@@ -529,28 +456,15 @@ mouse_filter = 2
 [node name="BlastLightBody" type="Node2D" parent="LightLayer"]
 z_index = 6
 
-[node name="PillarCoreBeam" type="ColorRect" parent="LightLayer/BlastLightBody"]
+[node name="MushroomCloudLight" type="ColorRect" parent="LightLayer/BlastLightBody"]
 visible = false
-z_index = 0
 texture_filter = 1
-material = SubResource("ShaderMaterial_pillar_core_light")
-offset_left = -96.0
-offset_top = -152.0
-offset_right = 96.0
-offset_bottom = 18.0
-pivot_offset = Vector2(96, 152)
-mouse_filter = 2
-
-[node name="DomeCoreGlow" type="ColorRect" parent="LightLayer/BlastLightBody"]
-visible = false
-z_index = 1
-texture_filter = 1
-material = SubResource("ShaderMaterial_dome_core_light")
-offset_left = -148.0
-offset_top = -206.0
-offset_right = 148.0
-offset_bottom = -58.0
-pivot_offset = Vector2(148, 86)
+material = SubResource("ShaderMaterial_cloud_light")
+offset_left = -160.0
+offset_top = -204.0
+offset_right = 160.0
+offset_bottom = 16.0
+pivot_offset = Vector2(160, 204)
 mouse_filter = 2
 
 [node name="Particles" type="Node2D" parent="LightLayer"]

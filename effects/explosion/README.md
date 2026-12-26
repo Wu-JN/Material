@@ -11,12 +11,13 @@
 | `explosion.tscn` / `explosion_logic.gd` | 主世界逻辑层 | `VFXTiming` 驱动 4 阶段状态机、中性双 `PointLight2D` 染色、引爆瞬时 `intersect_shape` 查询、`hit_cue_requested` 打击信号与 100% 复位兜底 |
 | `explosion_visual.tscn` / `explosion_visual.gd` | 离屏视觉层 | 拆分 `ColorLayer`（`Mix` 实体/抖动）与 `LightLayer`（`Add` 辉光 + 同种子 `twin_of` 火花），接入 `VFXSeed` 与 `apply_palette()` |
 | `explosion_debris.gd` | 纯视觉碎岩 | 挂于 `ColorLayer/Particles/DebrisRocks`：色板驱动 3 阶碎岩与 2 阶高温亮边，`VFXSeed` 锁定弹跳轨迹 |
-| `crater_math.gdshaderinc` | 共享几何头 | 确定性弹坑边界与 8 条非均匀折线裂网（供 Color/Light 双层零偏移共用） |
-| `crater_decal.gdshader` | ColorLayer Shader | 焦黑/浸透弹坑盆地与暗色裂槽 + 4×4 Bayer 硬抖动溶解（零硬编码 RGB） |
-| `crater_ember_light.gdshader` | LightLayer Shader | `blend_add` 2 阶硬切余温裂纹与坑心辉光（零硬编码 RGB） |
-| `magic_circle.gdshader` | LightLayer Shader | `blend_add` 极坐标魔法阵（含 `use_custom_mask` 扩展位）/ 16 FPS 锯齿气浪环 / 奇点星芒 |
-| `explosion_pillar.gdshader` | ColorLayer Shader | `Mix` 5 阶量化收腰柱体/翻滚蘑菇云/气浪裙云，支持 `noise_turbulence` 与 `domain_offset` |
-| `explosion_core_light.gdshader` | LightLayer Shader | `blend_add` 3 阶量化中心高能光柱（0.5s 收细熄灭）与蘑菇云喉部/裂隙辉光 |
+| `crater_math.gdshaderinc` | 共享几何头 | 无接缝笛卡尔 2.5D 阶梯弹坑、外圈飞溅碎石、黑曜石岛与 10 条渐细蛛网裂纹（Color/Light 双层零偏移共用） |
+| `crater_decal.gdshader` | ColorLayer Shader | 焦黑/浸透弹坑盆地与暗色裂槽 + 屏幕空间 `FRAGCOORD` 4×4 Bayer 硬抖动溶解（零硬编码 RGB） |
+| `crater_ember_light.gdshader` | LightLayer Shader | `blend_add` 由外向内冷却的余温裂纹与坑心辉光（零硬编码 RGB） |
+| `magic_circle.gdshader` | LightLayer Shader | `blend_add` 像素符文魔法阵（含 `use_custom_mask` 扩展位）/ 16 FPS 锯齿气浪环 / 奇点星芒 |
+| `explosion_cloud_field.gdshaderinc` | 共享云场头 | 无接缝连续多球翻卷积云 SDF（`cloud_head_y` / `cloud_roll_puff` / `cloud_stem_puff`）、双相位环形涡流 Flow-Map、紧凑非对称基浪、3D 有限差分伪法线、火焰内照反光与延迟由外向内冷却场 |
+| `explosion_pillar.gdshader` | ColorLayer Shader | `Mix` 4 阶 Bayer 3D 体积烟云 + 暖色内照反光 + 5 阶全云团受光火焰体与延迟由外向内冷却溶解（零硬编码 RGB） |
+| `explosion_core_light.gdshader` | LightLayer Shader | `blend_add` 随云头收束的初始核心光柱 + 克制 Bayer 抖动 HDR 内腔高光（`f_val >= 0.76`，零硬编码 RGB） |
 | `demo_stage.tscn` / `demo_stage.gd` | 独立测试舞台 | 复用 `StageKnightCaster` + `StageTargetDummy`，支持 `[Space/左键]` 释放、`[Tab]` 换肤、`[R]` 打断复位、`[S]` 切种子 |
 
 ## 交互快捷键（`demo_stage.tscn`）

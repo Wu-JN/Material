@@ -58,12 +58,11 @@ bool crater_eval_detail(
 
 	float r = length(p);
 	float angle = atan(p.y, p.x);
-	float ang_norm = (angle + PI) / TAU;
 
-	// Outer jagged rim radius (directional boulders + fine rock grit).
-	float sector = floor(ang_norm * 24.0);
-	float rim_jag = (pvfx_hash21(vec2(sector, 2.3 + seed_offset)) - 0.5) * 0.12
-		+ crater_zigzag_noise(ang_norm * 14.0, 5.1 + seed_offset) * 0.08;
+	// Outer jagged rim radius via seamless unit-circle Cartesian sampling (zero -X seam).
+	vec2 dir = vec2(cos(angle), sin(angle));
+	float rim_jag = (pvfx_fbm3(dir * 3.8 + vec2(seed_offset, 2.3)) - 0.5) * 0.18
+		+ (pvfx_value_noise(dir * 9.5 + vec2(seed_offset * 1.3, 5.1)) - 0.5) * 0.06;
 	float grit = (pvfx_hash21(px + vec2(seed_offset * 3.1, seed_offset * 1.7)) - 0.5) * 0.035;
 	float rim_outer_r = 0.80 + rim_jag + grit;
 	float rim_inner_r = 0.66 + rim_jag * 0.85 + grit;
@@ -72,8 +71,9 @@ bool crater_eval_detail(
 	vec2 p_pit = p - vec2(0.0, 0.07);
 	float r_pit = length(p_pit);
 	float pit_ang = atan(p_pit.y, p_pit.x);
-	float pit_jag = crater_zigzag_noise((pit_ang + PI) / TAU * 12.0, 9.4 + seed_offset) * 0.09
-		+ crater_zigzag_noise((pit_ang + PI) / TAU * 28.0, 15.8 + seed_offset) * 0.04;
+	vec2 pit_dir = vec2(cos(pit_ang), sin(pit_ang));
+	float pit_jag = (pvfx_fbm3(pit_dir * 3.4 + vec2(seed_offset, 9.4)) - 0.5) * 0.14
+		+ (pvfx_value_noise(pit_dir * 8.5 + vec2(seed_offset * 1.2, 15.8)) - 0.5) * 0.05;
 	float pit_wall_r = 0.58 + pit_jag + grit * 0.8;
 
 	// Outer ejecta scorch rays & scattered pixel rubble chunks (r = 0.78..0.99).
@@ -81,7 +81,7 @@ bool crater_eval_detail(
 		if (r > 0.99) {
 			return false;
 		}
-		float streak_h = pvfx_hash21(vec2(floor(ang_norm * 36.0), 14.7 + seed_offset));
+		float streak_h = pvfx_value_noise(dir * 10.5 + vec2(seed_offset, 14.7));
 		float ray_reach = rim_outer_r + streak_h * 0.19;
 		float dust_n = pvfx_hash21(floor(px * 0.5) + vec2(seed_offset * 2.3, 4.1));
 		vec2 rock_cell = floor(px / 3.0);
@@ -100,13 +100,11 @@ bool crater_eval_detail(
 
 	// Base 2.5D crater topology.
 	if (r >= rim_inner_r) {
-		// Raised jagged rim lip: brighter top/front-facing bevel vs darker back edge.
-		float sun_bias = p.y * 0.45 + (pvfx_hash21(vec2(sector, 27.1 + seed_offset)) - 0.5) * 0.45;
+		float sun_bias = p.y * 0.45 + (pvfx_value_noise(dir * 7.5 + vec2(seed_offset, 27.1)) - 0.5) * 0.45;
 		float inner_bevel = step(r, rim_inner_r + 0.045);
 		layer_id = (inner_bevel > 0.5 && p.y < 0.0) ? 5 : (sun_bias > -0.05 ? 4 : 7);
 	} else if (r_pit >= pit_wall_r * 0.62) {
-		// Inner cliff wall: recessed upper back shows 2 stepped rock terraces + vertical striations.
-		float stria = pvfx_hash21(vec2(floor((pit_ang + PI) / TAU * 40.0), 33.9 + seed_offset));
+		float stria = pvfx_value_noise(pit_dir * 11.0 + vec2(seed_offset, 33.9));
 		if (p_pit.y < 0.06) {
 			float terrace_edge = abs(r_pit - pit_wall_r * 0.81) < 0.032 ? 1.0 : 0.0;
 			if (r_pit > pit_wall_r * 0.81) {
@@ -169,7 +167,7 @@ bool crater_eval_detail(
 	if (r_pit < core_r) {
 		float seam = crater_crust_seam(p_pit, seed_offset);
 		float core_falloff = 1.0 - r_pit / max(core_r, 0.05);
-		float seam_width = mix(0.07, 0.22, core_falloff);
+		float seam_width = mix(0.05, 0.16, core_falloff);
 		if (seam < seam_width) {
 			layer_id = 9;
 			glow_energy = max(glow_energy, 0.55 + core_falloff * 0.45);

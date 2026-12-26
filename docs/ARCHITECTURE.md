@@ -78,15 +78,17 @@ Material/
 | `effects/great_fireball/forging_spark_visual.gd` | `ForgingSparkVisual` | `uid://bms72pfqcfrm4` | `apply_palette()` 分离绘制 `0.24s` Mix 像素拖尾与 Add 火头/反弹 `5x5` 十字星芒 |
 | `effects/great_fireball/demo_stage.tscn` | — | `uid://c3o2cwx1sqqgf` | 独立预览舞台（`WorldEnvironment` Glow、`StageKnightCaster`、`StageTargetDummy`、`VFXStageDirector`） |
 | `effects/great_fireball/demo_stage.gd` | — | `uid://db72hjuhiv20p` | 对象池预热、`SubViewport` HDR、`Space`/左键发射、`Tab` 火/水热切、`W` 开关标靶 |
-| `effects/explosion/explosion.tscn` | — | `—` | 爆裂魔法主世界逻辑场景（`DamageArea` + 双 `PointLight2D` + `ScreenVFXLayer`） |
-| `effects/explosion/explosion_logic.gd` | `ExplosionLogic` | `uid://dvdusq1l7ihjp` | 4 阶段确定性状态机（5.5s）、引爆帧瞬时 `intersect_shape` 判定与舞台信号发射 |
-| `effects/explosion/explosion_visual.tscn` | — | `—` | 爆裂魔法离屏纯视觉场景（5 层 2.5D 魔法阵、火柱、穹顶、弹坑、4 组粒子） |
-| `effects/explosion/explosion_visual.gd` | `ExplosionVisual` | `uid://d14kdhhctjfbr` | 4 步防拉丝激活、Tween 编排、Shader 驱动与入池复位 |
-| `effects/explosion/magic_circle.gdshader` | Shader | `uid://tf2r8oyn70f5` | 极坐标程序化魔法阵（含 `use_custom_mask` 扩展位）/气浪环/纯白奇点 |
-| `effects/explosion/explosion_pillar.gdshader` | Shader | `uid://d2ng1mnqddvik` | 16 FPS 抽帧 + 5 阶量化噪声 + 5 色阶火柱/翻滚穹顶 + 向上溶解 |
-| `effects/explosion/crater_decal.gdshader` | Shader | `uid://gcjyuxpqc6s4` | 2.5D 焦黑弹坑 + 赤红裂纹余温冷却 + Bayer 4x4 抖动淡出 |
-| `effects/explosion/demo_stage.tscn` | — | `—` | 爆裂魔法独立预览舞台（HDR Glow、参照物、施法者剪影、Layer 3 靶标） |
-| `effects/explosion/demo_stage.gd` | — | `uid://c60p0tpn44mh2` | 常驻 1 实例预热复用、`VFXStageDirector` 信号绑定、`Space`/左键释放与 `R` 打断 |
+| `effects/explosion/explosion_timing.tres` | `VFXTiming` 预设 | `—` | 爆裂魔法四阶段与 6 锚点（含引爆重顿帧/震屏）时序契约 |
+| `effects/explosion/explosion.tscn` | — | `—` | 爆裂魔法主世界逻辑场景（`DamageArea` + 中性双 `PointLight2D` + `ScreenVFXLayer`） |
+| `effects/explosion/explosion_logic.gd` | `ExplosionLogic` | `uid://dvdusq1l7ihjp` | `VFXTiming` 驱动 4 阶段状态机、`hit_cue_requested`、`VFXSeed`、`VfxPalette` 与全量复位兜底 |
+| `effects/explosion/explosion_visual.tscn` / `explosion_visual.gd` | `ExplosionVisual` | `uid://d14kdhhctjfbr` | 离屏 `ColorLayer`（Mix/32 阶柔透余烟）+ `LightLayer`（Add + `twin_of`）分层总控与 `apply_palette()` |
+| `effects/explosion/explosion_debris.gd` | `ExplosionDebris` | `uid://dn6akix3dherg` | 色板驱动 3 阶碎岩与 2 阶高亮边、重力联动与 `VFXSeed` 确定性弹跳 |
+| `effects/explosion/crater_math.gdshaderinc` | Shader Include | `uid://p3xge8at3drp` | 无接缝笛卡尔 2.5D 阶梯弹坑、飞溅碎石与 10 条蛛网裂纹共享几何场 |
+| `effects/explosion/crater_decal.gdshader` / `crater_ember_light.gdshader` | Color/Light Shader | `uid://gcjyuxpqc6s4` / `uid://bvpr1dvxasyh6` | 弹坑暗色盆地与外向内冷却余温裂纹辉光（`FRAGCOORD` Bayer 溶解） |
+| `effects/explosion/magic_circle.gdshader` | Shader | `uid://tf2r8oyn70f5` | `LightLayer` 像素符文魔法阵（含 `use_custom_mask`）/气浪环/奇点星芒 |
+| `effects/explosion/explosion_cloud_field.gdshaderinc` | Shader Include | `uid://hcrkw2denn4s` | 连续多球翻卷积云 SDF、双相位环形涡流、紧凑基浪、3D 伪法线与延迟外向内冷却场 |
+| `effects/explosion/explosion_pillar.gdshader` / `explosion_core_light.gdshader` | Color/Light Shader | `uid://d2ng1mnqddvik` / `uid://dqesgnuxvhvr8` | 3D 受光火焰云体 + Bayer 抖动过渡浓烟，以及克制核心光柱/内腔 HDR 辉光 |
+| `effects/explosion/demo_stage.tscn` / `demo_stage.gd` | 预览舞台 | `uid://c60p0tpn44mh2` | 复用 `StageKnightCaster` + 3× `StageTargetDummy`，支持 `[Space/Click]`/`[Tab]` 换肤/`[R]` 复位/`[S]` 种子 |
 
 ## 3. 模块职责与对外契约
 
@@ -113,8 +115,8 @@ Material/
 - **契约与可扩展性**：接入 `VFXTiming`（`great_fireball_timing.tres`）、全链路 `VFXSeed`（逻辑 RNG + Shader `seed_offset` + 8 组锁种子粒子）、`VfxPalette` 数据驱动换肤（零硬编码 RGB、动态 `ramp_steps`、元素重力/湍流覆盖，支持火/水及后续雷/光/毒等 `.tres` 零代码切换，传 `null` 复原默认防串色）；支持 `VFXPool.spawn_paired` 复用与单独 `F6` 预览。
 
 ### 3.3 `effects/explosion/` 爆裂魔法
-- **三层分离与单实例复用**：逻辑侧 `ExplosionLogic`（`DamageArea` + 双 `PointLight2D` + 主视口 `ScreenVFXLayer`）、视觉侧 `ExplosionVisual`（`PixelVFXLayer.VFXRoot`）、演示舞台 `demo_stage.tscn`（`VFXPool` 预热 1/1 复用）。
-- **契约与扩展**：引爆首帧使用 `intersect_shape` 瞬时查询 Layer 3（`mask=4`）并发射 `detonation_hit` 与舞台请求信号（供 `VFXStageDirector` 接入）；`magic_circle.gdshader` 预留 `use_custom_mask` 黑白贴图槽；`demo_stage.gd` 按需为离屏 `SubViewport` 开启 `use_hdr_2d = true` 搭配 `Glow`。
+- **逻辑 / Color / Light / 后处理分离与单实例复用**：逻辑侧 `ExplosionLogic`（`DamageArea` + 中性双 `PointLight2D` + 主视口 `ScreenVFXLayer`）、视觉侧 `ExplosionVisual`（`ColorLayer` Mix/32 阶柔透余烟 + `LightLayer` Add/同种子 `twin_of`）、演示舞台 `demo_stage.tscn`（`VFXPool` 预热 1/1 复用）。
+- **契约与扩展**：由 `VFXTiming`（`explosion_timing.tres`）驱动四阶段与 `hit_cue_requested`，`VFXSeed` 锁定全链路随机性，`VfxPalette` + `apply_palette()` 驱动全部 Shader/碎岩/粒子/光照与压暗氛围（零硬编码 RGB、禁裸 `TIME`）；`magic_circle.gdshader` 预留 `use_custom_mask` 黑白贴图槽，`explosion_cloud_field.gdshaderinc` 实现连续翻卷云团与延迟外向内冷却。
 
 ## 4. 核心流程
 
