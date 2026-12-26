@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://effects/explosion/explosion_logic.gd" id="1_el_script"]
+[ext_resource type="PackedScene" path="res://common/screen_vfx_layer.tscn" id="2_svl_scene"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_blast"]
+resource_local_to_scene = true
+radius = 96.0
+
+[sub_resource type="Gradient" id="Gradient_singularity"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.35, 0.65, 1)
+colors = PackedColorArray(1, 1, 0.95, 1, 1, 0.86, 0.55, 0.72, 0.95, 0.25, 0.14, 0.28, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_singularity"]
+gradient = SubResource("Gradient_singularity")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_blast"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.38, 0.72, 1)
+colors = PackedColorArray(1, 0.96, 0.82, 1, 1, 0.62, 0.18, 0.82, 0.95, 0.22, 0.1, 0.36, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_blast"]
+gradient = SubResource("Gradient_blast")
+width = 96
+height = 96
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="ExplosionLogic" type="Node2D"]
+script = ExtResource("1_el_script")
+
+[node name="DamageArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 4
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DamageArea"]
+shape = SubResource("CircleShape2D_blast")
+
+[node name="SingularityLight" type="PointLight2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -8)
+enabled = false
+color = Color(1, 0.96, 0.88, 1)
+energy = 0.0
+texture = SubResource("GradientTexture2D_singularity")
+texture_scale = 1.6
+
+[node name="BlastLight" type="PointLight2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -24)
+enabled = false
+color = Color(1, 0.74, 0.34, 1)
+energy = 0.0
+texture = SubResource("GradientTexture2D_blast")
+texture_scale = 3.2
+
+[node name="VisualSync" type="RemoteTransform2D" parent="."]
+update_rotation = false
+update_scale = false
+
+[node name="ScreenFXLayer" parent="." instance=ExtResource("2_svl_scene")]

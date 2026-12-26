@@ -6,9 +6,12 @@
 ## [Unreleased]
 
 ### Added
+- 提升可复用演出基础设施至 `common/`：新增主视口顶层后处理层 `ScreenVFXLayer`（`common/screen_vfx_layer.tscn` / `.gd`，含 `impact_frame.gdshader` 与 `shockwave.gdshader`）及通用舞台导演器 `VFXStageDirector`（`common/vfx_stage_director.gd`，鸭子类型信号协议 + 真实挂钟防卡死顿帧）。
+- 新增垂直切片 `effects/explosion/`（惠惠「爆裂魔法」伪 2.5D 四阶段完整演出，总时长 `5.50s`）：逻辑/视觉/后处理三层分离、3 个程序化 Shader（`magic_circle.gdshader` 含 `use_custom_mask` 黑白贴图扩展位、`explosion_pillar.gdshader` 5 阶量化火柱与穹顶、`crater_decal.gdshader` 余温冷却弹坑）、`VFXPool` 常驻 1 实例复用、冲击帧中途打断全量复位、`demo_stage` 测试舞台与模块 `README.md`。
 - 建立 `.agents/` Agent 治理层（`rules/gdscript.md`、`rules/docs-sync.md`、空 `.gdignore`）与 `docs/` 外置记忆层（`ARCHITECTURE.md`、`TASKS.md`、`CHANGELOG.md`、空 `.gdignore`）。
 
 ### Changed
+- 更新 `common/README.md`，补充 `ScreenVFXLayer` 与 `VFXStageDirector` 接入说明。
 - 升级仓库为按领域垂直切片架构：新建 `effects/` 父目录并迁入 `great_fireball/`（完整保留全部 `.uid` 与 `uid://`），同步更新 `project.godot` 主场景路径与 `tools/verify.ps1` 切片路径校验。
 - 放宽 `docs/ARCHITECTURE.md` 全局约束：移除全局「零外部贴图/纯程序化」与「统一 5 色阶火球色板」限制，使仓库支持特效、人物、动作、背景等通用像素风资产（含贴图与精灵表）。
 - 精简根目录 `AGENTS.md`（移除旧根 `ARCHITECTURE.md` 与 `TASKS.md`），补全 `.gitignore` 系统与临时文件忽略规则。

@@ -10,6 +10,9 @@
 | `pixel_vfx_layer.tscn` / `.gd` | `PixelVFXLayer` | **全局相机同步特效层**：用于跨屏飞行、带世界坐标长拖尾的特效，兼容 `Stretch Aspect = expand` |
 | `pixel_vfx_wrapper.tscn` / `.gd` | `PixelVFXWrapper` | **局部 `SubViewport` 容器**：用于范围固定、需要参与主世界 Y-Sort / Z-Index 遮挡排序的原地特效 |
 | `hit_spark_vfx.gd` | `HitSparkVFX` | **一次性像素粒子模板**：继承 `GPUParticles2D`，开箱接入 `VFXPool`（浮点倒计时，无 `await`） |
+| `screen_vfx_layer.tscn` / `.gd` | `ScreenVFXLayer` | **主视口顶层后处理层**：全屏二值化黑白冲击帧、全屏白闪与像素对齐径向空气折射波（`layer = 50`） |
+| `impact_frame.gdshader` / `shockwave.gdshader` | Shader | 供 `ScreenVFXLayer` 使用的屏幕空间冲击帧与折射波 Shader（`hint_screen_texture` + `filter_nearest`） |
+| `vfx_stage_director.gd` | `VFXStageDirector` | **通用舞台导演器**：duck-type 绑定特效请求信号，统一管理环境压暗、镜头缩放、整数像素震屏与真实时钟防卡死顿帧 |
 
 ---
 
@@ -117,6 +120,33 @@ wrapper.spawn_local_vfx(my_local_vfx_scene)
    VFXPool.spawn_visual(MY_HIT_SPARK_SCENE, hit_pos, hit_normal.angle())
    ```
    内部自动执行“归位缩放 → 恢复可见/处理 → `restart()` 发射 → `_process(delta)` 浮点倒计时 → `pool_finished.emit(self)` 回收”。
+
+---
+
+## 5. ScreenVFXLayer（主视口顶层后处理层）
+
+挂载于主视口（如特效逻辑节点或关卡根节点下，**切勿**放进 `PixelVFXLayer` 的 `SubViewport`），使 `hint_screen_texture` 可完整采样主世界 + 特效层合成画面。
+
+### 常用接口
+```gdscript
+screen_fx.set_impact_frame(true, world_pos, false, 0.36, 0.42) # 开关二值化黑白冲击帧
+screen_fx.trigger_white_flash(0.95, 0.20)                      # 全屏白闪
+screen_fx.trigger_shockwave(world_pos, 0.55, 1.35, 0.045)      # 屏幕空间径向空气折射波
+screen_fx.reset_immediate()                                    # 强制清零隐藏（兜底防卡死）
+```
+
+---
+
+## 6. VFXStageDirector（通用舞台演出导演器）
+
+非 Autoload 轻量节点，默认 `process_priority = 0`（早于 `PixelVFXLayer` 的 `100` 更新相机），按鸭子类型自动绑定并判重以下信号：
+- `atmosphere_darken_requested(target_color: Color, duration: float)`
+- `camera_zoom_requested(zoom_scale: float, duration: float)`
+- `camera_shake_requested(intensity: float, duration: float)`
+- `hitstop_requested(duration: float, time_scale: float)`（基于 `Time.get_ticks_usec()` 真实时钟，绝不卡死）
+- `reset_environment_requested()`
+
+调用方式：将 `vfx_stage_director.gd` 挂到关卡节点下，连好 `camera` 与 `canvas_modulate`，每次出池特效后调用 `stage_director.bind_vfx_signals(effect_node)` 即可。
 
 ---
 

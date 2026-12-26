@@ -5,7 +5,7 @@
 ## 1. 当前阶段与环境基线
 
 - **最后更新**：`2026-12-26`
-- **当前阶段**：已完成「垂直切片（`effects/`）+ 外置记忆（`docs/`）+ Agent 治理（`.agents/`）」纯结构重构，准备进入下一模块开发。
+- **当前阶段**：已完成 `common/` 通用屏幕后处理/舞台导演器升级与 `effects/explosion/`（爆裂魔法）垂直切片并全量通过 Vulkan 验证。
 - **验证环境**：
   - Godot：`E:\Antigrivaty\Godot\Godot_v4.8-stable_win64_console.exe`（`v4.8.stable` Forward+）
   - 渲染后端：Vulkan Forward+（AMD Radeon(TM) Graphics）
@@ -14,9 +14,9 @@
 
 ## 2. 已完成项 `[x]`
 
-- [x] 对象池全面接入与审计去重：豪火球与打铁火星支持预热、连发复用无拉丝、独立 `F6` 预览与 `tree_exiting` 切图清理。
 - [x] 自动化校验工具 `tools/verify.ps1`（含 `tools/.gdignore`）及模块文档 `common/README.md`、`effects/great_fireball/README.md`。
 - [x] 垂直切片与 Agent 治理/记忆分层重构：新建 `effects/` 迁入 `great_fireball/`（保留全部 `uid://`），建立 `.agents/rules/`（`gdscript.md` + `docs-sync.md`）与 `docs/`（`ARCHITECTURE.md` + `TASKS.md` + `CHANGELOG.md`）支持通用像素资产（含贴图/精灵表），精简 `AGENTS.md`、更新 `.gitignore` 与 `tools/verify.ps1`。
+- [x] 新增 `common/` 可复用模块（`ScreenVFXLayer` + `impact_frame.gdshader` / `shockwave.gdshader` + `VFXStageDirector`）与 `effects/explosion/` 爆裂魔法垂直切片（4 阶段 5.5s 演出、3 个程序化 Shader、常驻 `VFXPool` 1 实例复用、冲击帧打断兜底与 `demo_stage`），通过 `tools\verify.ps1 -Vulkan` 与端到端 Vulkan 实测。
 
 ## 3. 当前待办 `[ ]`
 
@@ -36,6 +36,7 @@
 7. **Headless `ResourceSaver.save()` 丢 `uid://`**：移动/改名必须连带 `.uid` 并用文本替换 `.tscn` 内 `path="..."`。
 8. **移动脚本后首次 `--import` 缓存报错**：移动含 `class_name` 或 Autoload 脚本后首次 `--import` 会先读旧缓存报未找到，待缓存重建后第二次 `--import` 即零报错。
 9. **PowerShell 5.1 语法**：禁用 `&&` / `||`，统一用 `;` 并检查 `$LASTEXITCODE`；`.ps1` 保持纯 ASCII 避免编码异常。
+10. **顶层后处理与首次出池信号**：`CanvasLayer.visible` 不受父 `Node2D` 联动（必须显式隐藏）；`hint_screen_texture` 仅采样所在视口（禁放进 `PixelVFXLayer` 离屏 `SubViewport`）；`spawn_paired()` 内首帧发出的阶段信号在外部连接前触发，首次绑定需防漏接并补同步一次。
 
 ## 5. 新垂直切片待办模板（复制使用）
 

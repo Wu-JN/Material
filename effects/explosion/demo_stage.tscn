@@ -1,0 +1,352 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://effects/explosion/demo_stage.gd" id="1_ds_script"]
+[ext_resource type="Script" path="res://common/vfx_stage_director.gd" id="2_dir_script"]
+[ext_resource type="PackedScene" uid="uid://buagcu3kge1ki" path="res://common/pixel_vfx_layer.tscn" id="3_pvl_scene"]
+
+[sub_resource type="Environment" id="Environment_explosion_demo"]
+background_mode = 3
+glow_enabled = true
+glow_levels/1 = 0.8
+glow_levels/2 = 0.65
+glow_levels/3 = 0.45
+glow_intensity = 0.62
+glow_bloom = 0.12
+glow_blend_mode = 0
+glow_hdr_threshold = 1.05
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dummy"]
+size = Vector2(14, 24)
+
+[node name="ExplosionDemoStage" type="Node2D"]
+script = ExtResource("1_ds_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_explosion_demo")
+
+[node name="WorldModulate" type="CanvasModulate" parent="."]
+
+[node name="MainCamera" type="Camera2D" parent="."]
+position = Vector2(240, 135)
+
+[node name="StageDirector" type="Node" parent="." node_paths=PackedStringArray("camera", "canvas_modulate")]
+script = ExtResource("2_dir_script")
+camera = NodePath("../MainCamera")
+canvas_modulate = NodePath("../WorldModulate")
+
+[node name="PixelVFXLayer" parent="." node_paths=PackedStringArray("main_camera") instance=ExtResource("3_pvl_scene")]
+main_camera = NodePath("../MainCamera")
+
+[node name="Backdrop" type="Node2D" parent="."]
+z_index = -20
+
+[node name="SkyBand1" type="ColorRect" parent="Backdrop"]
+offset_left = -240.0
+offset_top = -180.0
+offset_right = 720.0
+offset_bottom = 90.0
+mouse_filter = 2
+color = Color(0.08, 0.09, 0.18, 1)
+
+[node name="SkyBand2" type="ColorRect" parent="Backdrop"]
+offset_left = -240.0
+offset_top = 90.0
+offset_right = 720.0
+offset_bottom = 148.0
+mouse_filter = 2
+color = Color(0.14, 0.12, 0.24, 1)
+
+[node name="SkyBand3" type="ColorRect" parent="Backdrop"]
+offset_left = -240.0
+offset_top = 148.0
+offset_right = 720.0
+offset_bottom = 186.0
+mouse_filter = 2
+color = Color(0.22, 0.16, 0.26, 1)
+
+[node name="Moon" type="Polygon2D" parent="Backdrop"]
+color = Color(0.92, 0.89, 0.78, 1)
+polygon = PackedVector2Array(364, 34, 378, 30, 392, 34, 398, 48, 392, 62, 378, 66, 364, 62, 358, 48)
+
+[node name="FarMountains" type="Polygon2D" parent="Backdrop"]
+color = Color(0.11, 0.09, 0.16, 1)
+polygon = PackedVector2Array(-240, 188, -80, 146, 34, 162, 118, 118, 198, 152, 268, 130, 336, 156, 412, 114, 520, 154, 720, 188)
+
+[node name="GroundBase" type="ColorRect" parent="Backdrop"]
+offset_left = -240.0
+offset_top = 186.0
+offset_right = 720.0
+offset_bottom = 440.0
+mouse_filter = 2
+color = Color(0.18, 0.17, 0.16, 1)
+
+[node name="GroundTopStrip" type="ColorRect" parent="Backdrop"]
+offset_left = -240.0
+offset_top = 186.0
+offset_right = 720.0
+offset_bottom = 194.0
+mouse_filter = 2
+color = Color(0.28, 0.29, 0.22, 1)
+
+[node name="RoadBand" type="ColorRect" parent="Backdrop"]
+offset_left = -240.0
+offset_top = 198.0
+offset_right = 720.0
+offset_bottom = 220.0
+mouse_filter = 2
+color = Color(0.24, 0.21, 0.18, 1)
+
+[node name="GroundGrid1" type="ColorRect" parent="Backdrop"]
+offset_left = 152.0
+offset_top = 194.0
+offset_right = 154.0
+offset_bottom = 248.0
+mouse_filter = 2
+color = Color(0.13, 0.12, 0.12, 1)
+
+[node name="GroundGrid2" type="ColorRect" parent="Backdrop"]
+offset_left = 236.0
+offset_top = 194.0
+offset_right = 238.0
+offset_bottom = 248.0
+mouse_filter = 2
+color = Color(0.13, 0.12, 0.12, 1)
+
+[node name="GroundGrid3" type="ColorRect" parent="Backdrop"]
+offset_left = 320.0
+offset_top = 194.0
+offset_right = 322.0
+offset_bottom = 248.0
+mouse_filter = 2
+color = Color(0.13, 0.12, 0.12, 1)
+
+[node name="PillarLeft" type="ColorRect" parent="Backdrop"]
+offset_left = 178.0
+offset_top = 152.0
+offset_right = 192.0
+offset_bottom = 190.0
+mouse_filter = 2
+color = Color(0.32, 0.3, 0.33, 1)
+
+[node name="PillarLeftCap" type="ColorRect" parent="Backdrop"]
+offset_left = 175.0
+offset_top = 148.0
+offset_right = 195.0
+offset_bottom = 153.0
+mouse_filter = 2
+color = Color(0.42, 0.39, 0.43, 1)
+
+[node name="PillarRight" type="ColorRect" parent="Backdrop"]
+offset_left = 382.0
+offset_top = 144.0
+offset_right = 398.0
+offset_bottom = 192.0
+mouse_filter = 2
+color = Color(0.3, 0.28, 0.31, 1)
+
+[node name="PillarRightCap" type="ColorRect" parent="Backdrop"]
+offset_left = 379.0
+offset_top = 140.0
+offset_right = 401.0
+offset_bottom = 145.0
+mouse_filter = 2
+color = Color(0.4, 0.37, 0.41, 1)
+
+[node name="Rock1" type="Polygon2D" parent="Backdrop"]
+color = Color(0.25, 0.24, 0.26, 1)
+polygon = PackedVector2Array(124, 210, 132, 198, 144, 200, 150, 210)
+
+[node name="Rock2" type="Polygon2D" parent="Backdrop"]
+color = Color(0.23, 0.22, 0.24, 1)
+polygon = PackedVector2Array(348, 224, 356, 210, 370, 212, 376, 224)
+
+[node name="TargetReticle" type="Node2D" parent="."]
+z_index = -10
+position = Vector2(285, 204)
+
+[node name="HBar" type="ColorRect" parent="TargetReticle"]
+offset_left = -8.0
+offset_top = -1.0
+offset_right = 8.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(0.95, 0.32, 0.22, 0.65)
+
+[node name="VBar" type="ColorRect" parent="TargetReticle"]
+offset_left = -1.0
+offset_top = -4.0
+offset_right = 1.0
+offset_bottom = 4.0
+mouse_filter = 2
+color = Color(0.95, 0.32, 0.22, 0.65)
+
+[node name="CasterSilhouette" type="Node2D" parent="."]
+position = Vector2(78, 202)
+
+[node name="Shadow" type="ColorRect" parent="CasterSilhouette"]
+offset_left = -10.0
+offset_top = -2.0
+offset_right = 10.0
+offset_bottom = 3.0
+mouse_filter = 2
+color = Color(0.06, 0.05, 0.08, 0.6)
+
+[node name="Cloak" type="Polygon2D" parent="CasterSilhouette"]
+color = Color(0.14, 0.08, 0.12, 1)
+polygon = PackedVector2Array(-9, 0, -5, -18, 4, -18, 8, 0)
+
+[node name="RedTrim" type="ColorRect" parent="CasterSilhouette"]
+offset_left = -5.0
+offset_top = -16.0
+offset_right = 4.0
+offset_bottom = -13.0
+mouse_filter = 2
+color = Color(0.75, 0.15, 0.14, 1)
+
+[node name="Head" type="ColorRect" parent="CasterSilhouette"]
+offset_left = -4.0
+offset_top = -25.0
+offset_right = 4.0
+offset_bottom = -17.0
+mouse_filter = 2
+color = Color(0.24, 0.16, 0.16, 1)
+
+[node name="WitchHatBrim" type="Polygon2D" parent="CasterSilhouette"]
+color = Color(0.18, 0.11, 0.12, 1)
+polygon = PackedVector2Array(-13, -23, 13, -23, 9, -27, -9, -27)
+
+[node name="WitchHatTip" type="Polygon2D" parent="CasterSilhouette"]
+color = Color(0.14, 0.08, 0.1, 1)
+polygon = PackedVector2Array(-7, -27, 6, -27, -12, -40)
+
+[node name="Staff" type="Polygon2D" parent="CasterSilhouette"]
+color = Color(0.42, 0.28, 0.18, 1)
+polygon = PackedVector2Array(7, -14, 9, -14, 19, -36, 17, -37)
+
+[node name="StaffGem" type="ColorRect" parent="CasterSilhouette"]
+offset_left = 17.0
+offset_top = -41.0
+offset_right = 21.0
+offset_bottom = -37.0
+mouse_filter = 2
+color = Color(1.4, 0.22, 0.16, 1)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="DummyLeft" type="StaticBody2D" parent="Enemies"]
+position = Vector2(252, 200)
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Enemies/DummyLeft"]
+position = Vector2(0, -12)
+shape = SubResource("RectangleShape2D_dummy")
+
+[node name="Post" type="ColorRect" parent="Enemies/DummyLeft"]
+offset_left = -2.0
+offset_top = -10.0
+offset_right = 2.0
+offset_bottom = 0.0
+mouse_filter = 2
+color = Color(0.38, 0.25, 0.16, 1)
+
+[node name="Body" type="ColorRect" parent="Enemies/DummyLeft"]
+offset_left = -6.0
+offset_top = -22.0
+offset_right = 6.0
+offset_bottom = -10.0
+mouse_filter = 2
+color = Color(0.58, 0.48, 0.34, 1)
+
+[node name="Bullseye" type="ColorRect" parent="Enemies/DummyLeft"]
+offset_left = -2.0
+offset_top = -18.0
+offset_right = 2.0
+offset_bottom = -14.0
+mouse_filter = 2
+color = Color(0.85, 0.2, 0.18, 1)
+
+[node name="DummyCenter" type="StaticBody2D" parent="Enemies"]
+position = Vector2(285, 208)
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Enemies/DummyCenter"]
+position = Vector2(0, -12)
+shape = SubResource("RectangleShape2D_dummy")
+
+[node name="Post" type="ColorRect" parent="Enemies/DummyCenter"]
+offset_left = -2.0
+offset_top = -10.0
+offset_right = 2.0
+offset_bottom = 0.0
+mouse_filter = 2
+color = Color(0.38, 0.25, 0.16, 1)
+
+[node name="Body" type="ColorRect" parent="Enemies/DummyCenter"]
+offset_left = -6.0
+offset_top = -22.0
+offset_right = 6.0
+offset_bottom = -10.0
+mouse_filter = 2
+color = Color(0.62, 0.52, 0.38, 1)
+
+[node name="Bullseye" type="ColorRect" parent="Enemies/DummyCenter"]
+offset_left = -2.0
+offset_top = -18.0
+offset_right = 2.0
+offset_bottom = -14.0
+mouse_filter = 2
+color = Color(0.85, 0.2, 0.18, 1)
+
+[node name="DummyRight" type="StaticBody2D" parent="Enemies"]
+position = Vector2(318, 198)
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Enemies/DummyRight"]
+position = Vector2(0, -12)
+shape = SubResource("RectangleShape2D_dummy")
+
+[node name="Post" type="ColorRect" parent="Enemies/DummyRight"]
+offset_left = -2.0
+offset_top = -10.0
+offset_right = 2.0
+offset_bottom = 0.0
+mouse_filter = 2
+color = Color(0.38, 0.25, 0.16, 1)
+
+[node name="Body" type="ColorRect" parent="Enemies/DummyRight"]
+offset_left = -6.0
+offset_top = -22.0
+offset_right = 6.0
+offset_bottom = -10.0
+mouse_filter = 2
+color = Color(0.56, 0.46, 0.32, 1)
+
+[node name="Bullseye" type="ColorRect" parent="Enemies/DummyRight"]
+offset_left = -2.0
+offset_top = -18.0
+offset_right = 2.0
+offset_bottom = -14.0
+mouse_filter = 2
+color = Color(0.85, 0.2, 0.18, 1)
+
+[node name="WorldRoot" type="Node2D" parent="."]
+
+[node name="DebugHUD" type="CanvasLayer" parent="."]
+layer = 60
+
+[node name="Margin" type="MarginContainer" parent="DebugHUD"]
+offset_right = 360.0
+offset_bottom = 44.0
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+
+[node name="StatusLabel" type="Label" parent="DebugHUD/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.92, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.04, 0.06, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 10
+text = "[Space / Click] Cast   [R] Interrupt"

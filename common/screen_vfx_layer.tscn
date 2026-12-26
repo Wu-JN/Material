@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/screen_vfx_layer.gd" id="1_svl_script"]
+[ext_resource type="Shader" path="res://common/shockwave.gdshader" id="2_sw_shader"]
+[ext_resource type="Shader" path="res://common/impact_frame.gdshader" id="3_if_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shockwave"]
+shader = ExtResource("2_sw_shader")
+shader_parameter/center_uv = Vector2(0.5, 0.5)
+shader_parameter/screen_res = Vector2(480, 270)
+shader_parameter/ring_radius = 0.0
+shader_parameter/band_width = 0.11
+shader_parameter/refraction_strength = 0.0
+shader_parameter/chromatic_shift = 1.0
+shader_parameter/rim_boost = 0.35
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_impact"]
+shader = ExtResource("3_if_shader")
+shader_parameter/center_uv = Vector2(0.5, 0.5)
+shader_parameter/screen_res = Vector2(480, 270)
+shader_parameter/threshold = 0.36
+shader_parameter/line_strength = 0.42
+shader_parameter/invert_colors = false
+
+[node name="ScreenVFXLayer" type="CanvasLayer"]
+layer = 50
+visible = false
+script = ExtResource("1_svl_script")
+
+[node name="ShockwaveRect" type="ColorRect" parent="."]
+visible = false
+texture_filter = 1
+material = SubResource("ShaderMaterial_shockwave")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="WhiteFlashRect" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.98, 0.92, 0)
+
+[node name="ImpactFrameRect" type="ColorRect" parent="."]
+visible = false
+texture_filter = 1
+material = SubResource("ShaderMaterial_impact")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
