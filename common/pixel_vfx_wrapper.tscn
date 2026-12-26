@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://iol7teon44h1"]
 
-[ext_resource type="Script" path="res://vfx/pixel_vfx_wrapper.gd" id="1_t6dvf"]
+[ext_resource type="Script" uid="uid://bnegcwoq0hip5" path="res://common/pixel_vfx_wrapper.gd" id="1_t6dvf"]
 
 [node name="PixelVFXWrapper" type="Node2D" unique_id=1984461080]
 script = ExtResource("1_t6dvf")

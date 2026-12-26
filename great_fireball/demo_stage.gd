@@ -1,6 +1,9 @@
 extends Node2D
 
-const FIREBALL_SCENE := preload("res://great_fireball/great_fireball.tscn")
+const FIREBALL_SCENE := preload("./great_fireball.tscn")
+const FIREBALL_VISUAL_SCENE := preload("./great_fireball_visual.tscn")
+const FORGING_SPARK_SCENE := preload("./forging_spark.tscn")
+const FORGING_SPARK_VISUAL_SCENE := preload("./forging_spark_visual.tscn")
 
 @onready var camera: Camera2D = $Camera2D
 @onready var vfx_layer: PixelVFXLayer = $PixelVFXLayer
@@ -21,6 +24,13 @@ var _auto_cast_enabled: bool = true
 func _ready() -> void:
 	_base_cam_pos = camera.position
 	_update_status_label()
+
+	# 注册主世界容器并预热豪火球与打铁火星对象池
+	VFXPool.register_world_root(self)
+	VFXPool.prewarm(FIREBALL_SCENE, 4, false)
+	VFXPool.prewarm(FIREBALL_VISUAL_SCENE, 4, true)
+	VFXPool.prewarm(FORGING_SPARK_SCENE, 16, false)
+	VFXPool.prewarm(FORGING_SPARK_VISUAL_SCENE, 16, true)
 
 	# 自动演示发射 1 发火球，按 F5 即可立刻看到完整效果
 	if _auto_cast_enabled:
@@ -57,12 +67,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func cast_fireball(dir: Vector2 = Vector2.RIGHT) -> GreatFireball:
-	var fb := FIREBALL_SCENE.instantiate() as GreatFireball
-	fb.auto_launch = false
-	add_child(fb)
-	fb.global_position = mouth_marker.global_position
-	fb.exploded.connect(_on_fireball_exploded)
-	fb.launch(dir, self, vfx_layer)
+	var fb: GreatFireball = VFXPool.spawn_paired(
+		FIREBALL_SCENE,
+		FIREBALL_VISUAL_SCENE,
+		mouth_marker.global_position,
+		dir,
+		{
+			"caster": self,
+			"vfx_layer": vfx_layer,
+		}
+	) as GreatFireball
+	if is_instance_valid(fb) and not fb.exploded.is_connected(_on_fireball_exploded):
+		fb.exploded.connect(_on_fireball_exploded)
 	return fb
 
 

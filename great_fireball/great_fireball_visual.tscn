@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://6mpm8gkfsk6s"]
 
-[ext_resource type="Script" path="res://great_fireball/great_fireball_visual.gd" id="1_0cd8b"]
-[ext_resource type="Shader" path="res://great_fireball/great_fireball.gdshader" id="2_0prta"]
+[ext_resource type="Script" uid="uid://bj7abmidqrbvd" path="res://great_fireball/great_fireball_visual.gd" id="1_0cd8b"]
+[ext_resource type="Shader" uid="uid://qh6rfc5nxy3r" path="res://great_fireball/great_fireball.gdshader" id="2_0prta"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_w617v"]
 light_mode = 1

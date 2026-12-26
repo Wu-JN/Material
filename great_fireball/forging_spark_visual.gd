@@ -1,6 +1,9 @@
 class_name ForgingSparkVisual
 extends Node2D
 
+## 供 VFXPool 对象池协议兼容
+signal pool_finished(node: Node)
+
 const COL_CORE := Color("#FFF7D6")
 const COL_YELLOW := Color("#FFCC33")
 const COL_ORANGE := Color("#FF661A")
@@ -12,7 +15,6 @@ const COL_RED := Color("#B31B1B")
 
 var _trail_points: PackedVector2Array = PackedVector2Array()
 var _trail_ages: PackedFloat32Array = PackedFloat32Array()
-var _velocity: Vector2 = Vector2.ZERO
 var _life_ratio: float = 0.0
 var _effective_dur: float = 0.24
 var _bounce_pos: Vector2 = Vector2.ZERO
@@ -21,9 +23,44 @@ var _flicker_accum: float = 0.0
 var _flicker_on: bool = true
 
 
+func activate_from_pool(data: Dictionary) -> void:
+	_trail_points.clear()
+	_trail_ages.clear()
+	_life_ratio = 0.0
+	_effective_dur = trail_duration
+	_bounce_pos = Vector2.ZERO
+	_bounce_flash_timer = 0.0
+	_flicker_accum = 0.0
+	_flicker_on = true
+
+	global_position = Vector2.ZERO
+	rotation = 0.0
+	scale = Vector2.ONE
+	visible = true
+	process_mode = Node.PROCESS_MODE_INHERIT
+
+	if data.has("position"):
+		var init_pos: Vector2 = data["position"] as Vector2
+		var init_vel: Vector2 = data.get("velocity", Vector2.ZERO) as Vector2
+		update_spark(init_pos, init_vel, 0.0, 0.0)
+	else:
+		queue_redraw()
+
+
+func deactivate_to_pool() -> void:
+	_trail_points.clear()
+	_trail_ages.clear()
+	_life_ratio = 0.0
+	_bounce_flash_timer = 0.0
+	_flicker_accum = 0.0
+	_flicker_on = true
+	queue_redraw()
+	visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+
 func update_spark(world_pos: Vector2, vel: Vector2, life_ratio: float, delta: float) -> void:
 	_life_ratio = clampf(life_ratio, 0.0, 1.0)
-	_velocity = vel
 
 	# 生命末段平滑缩短拖尾窗口，让长拖尾自然收回至火头而不是突然消失
 	_effective_dur = lerpf(trail_duration, 0.04, smoothstep(0.65, 1.0, _life_ratio))

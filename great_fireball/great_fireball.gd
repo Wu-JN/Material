@@ -3,11 +3,14 @@ extends Area2D
 
 ## 仅在碰撞命中物体时发出，外部战斗系统可连接此信号处理范围伤害或镜头震动
 signal exploded(hit_position: Vector2, hit_target: Node)
+## 生命周期结束后发出，通知 VFXPool 自动回收
+signal pool_finished(node: Node)
 
 enum State { LAUNCHING, FLYING, EXPLODING, DESPAWNING }
 
-const VISUAL_SCENE := preload("res://great_fireball/great_fireball_visual.tscn")
-const FORGING_SPARK_SCENE := preload("res://great_fireball/forging_spark.tscn")
+const VISUAL_SCENE := preload("./great_fireball_visual.tscn")
+const FORGING_SPARK_SCENE := preload("./forging_spark.tscn")
+const FORGING_SPARK_VISUAL_SCENE := preload("./forging_spark_visual.tscn")
 
 const OCCLUSION_RAYS := 64
 const EXPLOSION_MAX_RADIUS := 64.0
@@ -83,6 +86,7 @@ var _last_impact_pos: Vector2 = Vector2.ZERO
 var _last_impact_normal: Vector2 = Vector2.LEFT
 
 var _circle_shape: CircleShape2D
+var _is_pooled: bool = false
 
 
 func _ready() -> void:
@@ -96,19 +100,132 @@ func _ready() -> void:
 
 	if _launched:
 		_start_sequence()
-	elif auto_launch:
+	elif auto_launch and not get_meta(&"_pool_managed", false):
 		if get_parent() == get_tree().root and global_position == Vector2.ZERO:
 			global_position = Vector2(80.0, 135.0)
 		launch(Vector2.RIGHT)
 
 
 func _exit_tree() -> void:
-	# 防止在销毁时把视觉表现节点残留在 PixelVFXLayer 中
-	if is_instance_valid(_visual) and _visual.get_parent() != self:
+	# 非池化独立实例销毁时清理视觉子节点；池化实例交由 VFXPool.tree_exiting 统一清理
+	if not _is_pooled and is_instance_valid(_visual) and _visual.get_parent() != self:
 		if is_instance_valid(visual_sync):
 			visual_sync.remote_path = NodePath()
 		_visual.queue_free()
 		_visual = null
+
+
+## 对象池出池激活（由 VFXPool.spawn_paired 调用）
+func activate_from_pool(data: Dictionary) -> void:
+	_is_pooled = true
+
+	var spawn_pos: Vector2 = data.get("position", global_position) as Vector2
+	var raw_dir: Vector2 = data.get("direction", Vector2.RIGHT) as Vector2
+	_direction = raw_dir.normalized() if raw_dir.length_squared() > 0.0 else Vector2.RIGHT
+	_caster = data.get("caster", null) as Node
+	_vfx_layer = data.get("vfx_layer", null) as PixelVFXLayer
+	var passed_visual: GreatFireballVisual = data.get("visual", null) as GreatFireballVisual
+	if is_instance_valid(passed_visual):
+		_visual = passed_visual
+
+	_begin_launch_sequence(spawn_pos, true)
+
+
+func _begin_launch_sequence(spawn_pos: Vector2, is_pooled_activation: bool) -> void:
+	_state = State.LAUNCHING
+	_elapsed = 0.0
+	_explode_elapsed = 0.0
+	_despawn_elapsed = 0.0
+	_flicker_accum = 0.0
+	_jet_retracted = false
+	_launch_end_nozzle_x = -10.0
+	_last_impact_pos = Vector2.ZERO
+	_last_impact_normal = Vector2.LEFT
+	_launched = true
+
+	# 1. 先归位与重置缩放/旋转，防止从上次爆炸点发生误碰撞或粒子拉丝
+	_origin_pos = spawn_pos
+	rotation = _direction.angle()
+	scale = Vector2.ONE
+	global_position = _origin_pos + _direction * 10.0
+
+	if _circle_shape:
+		_circle_shape.radius = launch_radius
+
+	# 2. 绑定并激活纯视觉节点（先归位 + reset Shader + 恢复可见 + restart 粒子）
+	_ensure_visual()
+	if visual_sync.remote_path != NodePath():
+		visual_sync.force_update_cache()
+	_visual.activate_from_pool({
+		"position": global_position,
+		"rotation": rotation,
+		"nozzle_x": -10.0,
+	})
+
+	if is_pooled_activation:
+		# 3. 恢复自身可见性与处理模式
+		visible = true
+		process_mode = Node.PROCESS_MODE_INHERIT
+
+		# 4. 延迟开启碰撞与光照，避免复用首帧在旧位置产生幻影碰撞或白闪
+		collision_shape.set_deferred(&"disabled", false)
+		set_deferred(&"monitoring", true)
+		set_deferred(&"monitorable", true)
+		fire_light.enabled = false
+		call_deferred(&"_enable_launch_light")
+	else:
+		collision_shape.disabled = false
+		monitoring = true
+		monitorable = true
+		_enable_launch_light()
+
+
+func _enable_launch_light() -> void:
+	if not _launched or _state != State.LAUNCHING:
+		return
+	fire_light.color = COL_YELLOW
+	fire_light.energy = base_light_energy * 0.45
+	fire_light.texture_scale = base_light_scale * 0.55
+	fire_light.enabled = true
+
+
+## 对象池入池休眠（由 VFXPool.recycle 调用）
+func deactivate_to_pool() -> void:
+	_launched = false
+	_state = State.LAUNCHING
+	_caster = null
+	_vfx_layer = null
+	_elapsed = 0.0
+	_explode_elapsed = 0.0
+	_despawn_elapsed = 0.0
+	_flicker_accum = 0.0
+
+	fire_light.enabled = false
+	set_deferred(&"monitoring", false)
+	set_deferred(&"monitorable", false)
+	if is_instance_valid(collision_shape):
+		collision_shape.set_deferred(&"disabled", true)
+
+	if is_instance_valid(visual_sync):
+		visual_sync.remote_path = NodePath()
+
+	if is_instance_valid(_visual):
+		var vis: GreatFireballVisual = _visual
+		_visual = null
+		if vis.get_parent() != self:
+			VFXPool.recycle(vis)
+		else:
+			vis.deactivate_to_pool()
+
+	visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _finish_lifecycle() -> void:
+	if _is_pooled:
+		pool_finished.emit(self)
+	else:
+		queue_free()
 
 
 ## 对外发射入口：可将纯视觉节点自动生成到 PixelVFXLayer 中，保留碰撞体与点光源在主世界
@@ -121,58 +238,36 @@ func launch(dir: Vector2, caster: Node = null, vfx_layer: PixelVFXLayer = null) 
 		_start_sequence()
 
 
-func _ensure_visual() -> void:
-	if is_instance_valid(_visual):
-		return
-
-	var target_layer := _vfx_layer
-	if not is_instance_valid(target_layer):
-		target_layer = get_tree().get_first_node_in_group(&"pixel_vfx_layer") as PixelVFXLayer
-
-	if is_instance_valid(target_layer):
-		_visual = target_layer.spawn_vfx(VISUAL_SCENE, global_position, rotation) as GreatFireballVisual
+func _bind_visual_sync(target: GreatFireballVisual) -> void:
+	if is_instance_valid(target) and target.get_parent() != self:
 		visual_sync.use_global_coordinates = true
 		visual_sync.update_position = true
 		visual_sync.update_rotation = true
 		visual_sync.update_scale = false
-		visual_sync.remote_path = visual_sync.get_path_to(_visual)
+		visual_sync.remote_path = visual_sync.get_path_to(target)
 	else:
-		# 单独 F6 运行此场景时的回退：直接挂在自身下方预览
-		_visual = VISUAL_SCENE.instantiate() as GreatFireballVisual
-		add_child(_visual)
 		visual_sync.remote_path = NodePath()
 
+
+func _ensure_visual() -> void:
+	if not is_instance_valid(_visual):
+		var target_layer := _vfx_layer
+		if not is_instance_valid(target_layer):
+			target_layer = get_tree().get_first_node_in_group(&"pixel_vfx_layer") as PixelVFXLayer
+
+		if is_instance_valid(target_layer):
+			_visual = target_layer.spawn_vfx(VISUAL_SCENE, global_position, rotation) as GreatFireballVisual
+		else:
+			# 单独 F6 运行此场景时的回退：直接挂在自身下方预览
+			_visual = VISUAL_SCENE.instantiate() as GreatFireballVisual
+			add_child(_visual)
+
+	_bind_visual_sync(_visual)
 	_cleanup_delay = maxf(explode_duration, _visual.get_max_explosion_particle_lifetime()) + 0.12
 
 
 func _start_sequence() -> void:
-	_state = State.LAUNCHING
-	_elapsed = 0.0
-	_explode_elapsed = 0.0
-	_despawn_elapsed = 0.0
-	_flicker_accum = 0.0
-	_jet_retracted = false
-	rotation = _direction.angle()
-
-	# 记录嘴部起始世界坐标，并将火球头部前置 10px（喷口从 -10px 起步）
-	_origin_pos = global_position
-	global_position = _origin_pos + _direction * 10.0
-	_launch_end_nozzle_x = -10.0
-
-	if _circle_shape:
-		_circle_shape.radius = launch_radius
-
-	_ensure_visual()
-	_visual.global_position = global_position
-	_visual.rotation = rotation
-	_visual.reset_for_launch(-10.0)
-	if visual_sync.remote_path != NodePath():
-		visual_sync.force_update_cache()
-
-	fire_light.enabled = true
-	fire_light.color = COL_YELLOW
-	fire_light.energy = base_light_energy * 0.45
-	fire_light.texture_scale = base_light_scale * 0.55
+	_begin_launch_sequence(global_position, false)
 
 
 func _physics_process(delta: float) -> void:
@@ -235,8 +330,9 @@ func _process_flying(delta: float) -> void:
 
 	_update_active_light_flicker(delta, 1.0)
 
-	# 未碰到物体时持续正常飞行，仅在飞出远端或达到安全上限时静默回收（不爆炸）
-	if _elapsed >= max_lifetime or global_position.distance_to(_origin_pos) >= max_flight_distance:
+	# 未碰到物体时持续正常飞行，动态适配宽屏/超宽屏视口宽度后再静默回收（不爆炸）
+	var dynamic_max_dist := maxf(max_flight_distance, get_viewport_rect().size.x + 160.0)
+	if _elapsed >= max_lifetime or global_position.distance_to(_origin_pos) >= dynamic_max_dist:
 		_start_silent_despawn()
 
 
@@ -259,7 +355,7 @@ func _start_silent_despawn() -> void:
 func _process_despawning(delta: float) -> void:
 	_despawn_elapsed += delta
 	if _despawn_elapsed >= _despawn_delay:
-		queue_free()
+		_finish_lifecycle()
 
 
 func _process_exploding(delta: float) -> void:
@@ -292,9 +388,9 @@ func _process_exploding(delta: float) -> void:
 	else:
 		fire_light.enabled = false
 
-	# 4. 等待所有飞溅火星与烟雾自然消散后释放节点
+	# 4. 等待所有飞溅火星与烟雾自然消散后回收/释放节点
 	if _explode_elapsed >= _cleanup_delay:
-		queue_free()
+		_finish_lifecycle()
 
 
 ## 阶梯抽帧式 PointLight2D 火焰闪烁（与 Shader 16 FPS 同步呼吸感）
@@ -415,19 +511,33 @@ func _spawn_forging_sparks() -> void:
 	var step := (spread_half * 2.0) / float(maxi(count, 1))
 
 	for i in range(count):
-		var spark := FORGING_SPARK_SCENE.instantiate() as ForgingSpark
-		host.add_child(spark)
-		spark.global_position = spawn_base + _last_impact_normal * 1.5 + Vector2(randf_range(-2.0, 2.0), randf_range(-3.0, 3.0))
+		var spawn_pos: Vector2 = spawn_base + _last_impact_normal * 1.5 + Vector2(randf_range(-2.0, 2.0), randf_range(-3.0, 3.0))
 
-		var rel_angle := -spread_half + step * (float(i) + 0.5) + randf_range(-0.14, 0.14)
-		var dir := Vector2.from_angle(base_angle + rel_angle)
+		var rel_angle: float = -spread_half + step * (float(i) + 0.5) + randf_range(-0.14, 0.14)
+		var dir: Vector2 = Vector2.from_angle(base_angle + rel_angle)
 		if is_side_wall and dir.y > 0.0:
 			# 撞侧墙时将朝下的部分角度轻微上扬，拉出更漂亮的弹地弧线
 			dir = Vector2(dir.x, -absf(dir.y) * 0.55).normalized()
 
-		var speed := randf_range(forging_spark_speed_min, forging_spark_speed_max)
-		var life := randf_range(0.85, 1.35)
-		spark.launch(dir * speed, target_layer, life)
+		var speed: float = randf_range(forging_spark_speed_min, forging_spark_speed_max)
+		var life: float = randf_range(0.85, 1.35)
+		if _is_pooled:
+			VFXPool.spawn_paired(
+				FORGING_SPARK_SCENE,
+				FORGING_SPARK_VISUAL_SCENE,
+				spawn_pos,
+				dir,
+				{
+					"velocity": dir * speed,
+					"lifetime": life,
+					"vfx_layer": target_layer,
+				}
+			)
+		else:
+			var spark := FORGING_SPARK_SCENE.instantiate() as ForgingSpark
+			host.add_child(spark)
+			spark.global_position = spawn_pos
+			spark.launch(dir * speed, target_layer, life)
 
 
 func _on_body_entered(body: Node2D) -> void:

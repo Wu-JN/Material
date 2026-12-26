@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://buagcu3kge1ki"]
 
-[ext_resource type="Script" path="res://vfx/pixel_vfx_layer.gd" id="1_tjmy6"]
+[ext_resource type="Script" uid="uid://bn30o0e3hcg3h" path="res://common/pixel_vfx_layer.gd" id="1_tjmy6"]
 
 [node name="PixelVFXLayer" type="CanvasLayer" unique_id=544511569]
 script = ExtResource("1_tjmy6")

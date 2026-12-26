@@ -1,0 +1,99 @@
+param(
+    [string]$GodotPath = 'E:\Antigrivaty\Godot\Godot_v4.8-stable_win64_console.exe',
+    [switch]$Vulkan,
+    [int]$VulkanFrames = 140
+)
+
+$ErrorActionPreference = 'Continue'
+$ProjectRoot = Split-Path -Parent $PSScriptRoot
+$ErrorPattern = '\b(ERROR:|SCRIPT ERROR:|Parse Error)'
+
+function Fail([string]$Message) {
+    Write-Host "VERIFY FAILED: $Message" -ForegroundColor Red
+    exit 1
+}
+
+function Invoke-GodotCheck {
+    param(
+        [string]$Label,
+        [string[]]$GodotArgs
+    )
+    Write-Host "--- $Label ---"
+    $output = & $GodotPath @GodotArgs 2>&1
+    $exitCode = $LASTEXITCODE
+    $textLines = @()
+    foreach ($item in $output) {
+        $line = $item.ToString()
+        $textLines += $line
+        if ($line.Trim().Length -gt 0) {
+            Write-Host "  $line"
+        }
+    }
+    if ($exitCode -ne 0) {
+        Fail "$Label exited with code $exitCode"
+    }
+    foreach ($line in $textLines) {
+        if ($line -match $ErrorPattern) {
+            Fail "$Label reported error: $line"
+        }
+    }
+}
+
+if (-not (Test-Path -LiteralPath $GodotPath)) {
+    Fail "Godot executable not found: $GodotPath"
+}
+
+Write-Host "=== 1. Static Path Checks ==="
+$excludedRegex = '\\\.(git|godot|agents)(\\|$)|\\tools(\\|$)'
+$codeFiles = Get-ChildItem -Path $ProjectRoot -Recurse -File | Where-Object {
+    $_.FullName -notmatch $excludedRegex -and $_.Extension -in @('.gd', '.tscn', '.godot', '.gdshader')
+}
+
+$staleHits = $codeFiles | Select-String -Pattern 'res://(vfx|autoload)'
+if ($staleHits) {
+    foreach ($hit in $staleHits) { Write-Host "  STALE: $($hit.Path):$($hit.LineNumber): $($hit.Line)" }
+    Fail 'Found stale res://vfx/ or res://autoload/ references.'
+}
+Write-Host '  OK: Zero stale res://vfx/ or res://autoload/ references.'
+
+$effectDirs = Get-ChildItem -Path $ProjectRoot -Directory | Where-Object {
+    $_.Name -notin @('.git', '.godot', '.agents', 'common', 'tools')
+}
+foreach ($dir in $effectDirs) {
+    $pattern = 'res://' + [regex]::Escape($dir.Name) + '/'
+    $gdFiles = Get-ChildItem -Path $dir.FullName -Recurse -File -Filter '*.gd'
+    $absHits = $gdFiles | Select-String -Pattern $pattern
+    if ($absHits) {
+        foreach ($hit in $absHits) { Write-Host "  HARDCODED: $($hit.Path):$($hit.LineNumber): $($hit.Line)" }
+        Fail "Found hardcoded self path ($pattern) in $($dir.Name)/*.gd; use relative './' instead."
+    }
+}
+Write-Host '  OK: Zero hardcoded self paths in effect .gd scripts.'
+
+Write-Host "=== 2. Godot Headless Import Check ==="
+Invoke-GodotCheck -Label 'godot --headless --import' -GodotArgs @('--headless', '--path', $ProjectRoot, '--import')
+
+Write-Host "=== 3. Godot Headless Scene Load Checks ==="
+$sceneFiles = Get-ChildItem -Path $ProjectRoot -Recurse -File -Filter '*.tscn' | Where-Object {
+    $_.FullName -notmatch $excludedRegex
+} | Sort-Object FullName
+
+if ($sceneFiles.Count -eq 0) {
+    Fail 'No .tscn files found in project.'
+}
+
+$rootPrefix = $ProjectRoot.TrimEnd('\') + '\'
+foreach ($sf in $sceneFiles) {
+    $rel = $sf.FullName.Substring($rootPrefix.Length).Replace('\', '/')
+    $resPath = 'res://' + $rel
+    Invoke-GodotCheck -Label "scene $resPath" -GodotArgs @('--headless', '--path', $ProjectRoot, '--quit', $resPath)
+}
+Write-Host "  OK: All $($sceneFiles.Count) scenes loaded cleanly."
+
+if ($Vulkan) {
+    Write-Host "=== 4. Vulkan Forward+ Smoke Test ($VulkanFrames frames) ==="
+    Invoke-GodotCheck -Label "vulkan --quit-after $VulkanFrames" -GodotArgs @('--path', $ProjectRoot, '--quit-after', $VulkanFrames.ToString())
+}
+
+Write-Host "VERIFY PASSED" -ForegroundColor Green
+exit 0
