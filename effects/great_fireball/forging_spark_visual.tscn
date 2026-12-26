@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://yrgkwm37akts"]
 
-[ext_resource type="Script" uid="uid://bms72pfqcfrm4" path="res://great_fireball/forging_spark_visual.gd" id="1_drn6k"]
+[ext_resource type="Script" uid="uid://bms72pfqcfrm4" path="res://effects/great_fireball/forging_spark_visual.gd" id="1_drn6k"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_hosps"]
 light_mode = 1

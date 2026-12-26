@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Great Fireball VFX"
-run/main_scene="res://great_fireball/demo_stage.tscn"
+run/main_scene="res://effects/great_fireball/demo_stage.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]

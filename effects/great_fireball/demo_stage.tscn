@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c3o2cwx1sqqgf"]
 
-[ext_resource type="Script" uid="uid://db72hjuhiv20p" path="res://great_fireball/demo_stage.gd" id="1_e2nco"]
+[ext_resource type="Script" uid="uid://db72hjuhiv20p" path="res://effects/great_fireball/demo_stage.gd" id="1_e2nco"]
 [ext_resource type="PackedScene" uid="uid://buagcu3kge1ki" path="res://common/pixel_vfx_layer.tscn" id="2_d38xy"]
 [ext_resource type="Script" uid="uid://bn30o0e3hcg3h" path="res://common/pixel_vfx_layer.gd" id="3_qbx2j"]
 

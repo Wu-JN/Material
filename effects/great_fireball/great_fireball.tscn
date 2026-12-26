@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ccbg571agqv2k"]
 
-[ext_resource type="Script" uid="uid://df43rbk8rid7t" path="res://great_fireball/great_fireball.gd" id="1_p5y1t"]
+[ext_resource type="Script" uid="uid://df43rbk8rid7t" path="res://effects/great_fireball/great_fireball.gd" id="1_p5y1t"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_yjhdi"]
 resource_local_to_scene = true

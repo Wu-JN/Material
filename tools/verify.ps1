@@ -44,31 +44,45 @@ if (-not (Test-Path -LiteralPath $GodotPath)) {
 }
 
 Write-Host "=== 1. Static Path Checks ==="
-$excludedRegex = '\\\.(git|godot|agents)(\\|$)|\\tools(\\|$)'
+$excludedRegex = '\\\.(git|godot|agents)(\\|$)|\\(tools|docs)(\\|$)'
 $codeFiles = Get-ChildItem -Path $ProjectRoot -Recurse -File | Where-Object {
     $_.FullName -notmatch $excludedRegex -and $_.Extension -in @('.gd', '.tscn', '.godot', '.gdshader')
 }
 
-$staleHits = $codeFiles | Select-String -Pattern 'res://(vfx|autoload)'
+$staleHits = $codeFiles | Select-String -Pattern 'res://(vfx|autoload|great_fireball)/'
 if ($staleHits) {
     foreach ($hit in $staleHits) { Write-Host "  STALE: $($hit.Path):$($hit.LineNumber): $($hit.Line)" }
-    Fail 'Found stale res://vfx/ or res://autoload/ references.'
+    Fail 'Found stale res://vfx/, res://autoload/, or res://great_fireball/ references.'
 }
-Write-Host '  OK: Zero stale res://vfx/ or res://autoload/ references.'
+Write-Host '  OK: Zero stale res://vfx/, res://autoload/, or res://great_fireball/ references.'
 
-$effectDirs = Get-ChildItem -Path $ProjectRoot -Directory | Where-Object {
-    $_.Name -notin @('.git', '.godot', '.agents', 'common', 'tools')
+$domainDirs = Get-ChildItem -Path $ProjectRoot -Directory | Where-Object {
+    $_.Name -notin @('.git', '.godot', '.agents', 'common', 'tools', 'docs')
 }
-foreach ($dir in $effectDirs) {
-    $pattern = 'res://' + [regex]::Escape($dir.Name) + '/'
-    $gdFiles = Get-ChildItem -Path $dir.FullName -Recurse -File -Filter '*.gd'
-    $absHits = $gdFiles | Select-String -Pattern $pattern
-    if ($absHits) {
-        foreach ($hit in $absHits) { Write-Host "  HARDCODED: $($hit.Path):$($hit.LineNumber): $($hit.Line)" }
-        Fail "Found hardcoded self path ($pattern) in $($dir.Name)/*.gd; use relative './' instead."
+foreach ($domain in $domainDirs) {
+    $domainPattern = 'res://' + [regex]::Escape($domain.Name) + '/'
+    $directGdFiles = Get-ChildItem -Path $domain.FullName -File -Filter '*.gd'
+    if ($directGdFiles) {
+        $directHits = $directGdFiles | Select-String -Pattern $domainPattern
+        if ($directHits) {
+            foreach ($hit in $directHits) { Write-Host "  HARDCODED: $($hit.Path):$($hit.LineNumber): $($hit.Line)" }
+            Fail "Found hardcoded self path ($domainPattern) in $($domain.Name)/*.gd; use relative './' instead."
+        }
+    }
+    $sliceDirs = Get-ChildItem -Path $domain.FullName -Directory
+    foreach ($slice in $sliceDirs) {
+        $slicePattern = 'res://' + [regex]::Escape($domain.Name) + '/' + [regex]::Escape($slice.Name) + '/'
+        $sliceGdFiles = Get-ChildItem -Path $slice.FullName -Recurse -File -Filter '*.gd'
+        if ($sliceGdFiles) {
+            $absHits = $sliceGdFiles | Select-String -Pattern $slicePattern
+            if ($absHits) {
+                foreach ($hit in $absHits) { Write-Host "  HARDCODED: $($hit.Path):$($hit.LineNumber): $($hit.Line)" }
+                Fail "Found hardcoded self path ($slicePattern) in $($domain.Name)/$($slice.Name)/*.gd; use relative './' instead."
+            }
+        }
     }
 }
-Write-Host '  OK: Zero hardcoded self paths in effect .gd scripts.'
+Write-Host '  OK: Zero hardcoded self paths in vertical-slice .gd scripts.'
 
 Write-Host "=== 2. Godot Headless Import Check ==="
 Invoke-GodotCheck -Label 'godot --headless --import' -GodotArgs @('--headless', '--path', $ProjectRoot, '--import')
