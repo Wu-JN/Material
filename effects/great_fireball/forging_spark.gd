@@ -36,6 +36,8 @@ var _light_scale: float = 1.0
 var _speed_scale: float = 1.0
 var _active_seed: int = 1
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _has_ground_plane: bool = false
+var _ground_y: float = 0.0
 
 
 func _ready() -> void:
@@ -81,6 +83,8 @@ func activate_from_pool(data: Dictionary) -> void:
 	_speed_scale = maxf(float(data["speed_scale"]), 0.0) if data.has("speed_scale") else 1.0
 	_active_seed = VFXSeed.resolve_seed(data, default_seed)
 	_rng = VFXSeed.create_rng(_active_seed, &"bounce")
+	_has_ground_plane = data.has("ground_y")
+	_ground_y = float(data["ground_y"]) if _has_ground_plane else 0.0
 	var pal: VfxPalette = IMPACT_HELPER.resolve_palette_from_params(data, default_palette)
 	apply_palette(pal)
 
@@ -116,6 +120,8 @@ func deactivate_to_pool() -> void:
 	_light_pulse = 0.0
 	_light_scale = 1.0
 	_speed_scale = 1.0
+	_has_ground_plane = false
+	_ground_y = 0.0
 	_effective_gravity = gravity
 	_vfx_layer = null
 	if is_instance_valid(spark_light):
@@ -142,7 +148,9 @@ func launch(
 	life_sec: float = -1.0,
 	seed_override: int = -1,
 	light_scale_val: float = 1.0,
-	speed_scale_val: float = 1.0
+	speed_scale_val: float = 1.0,
+	has_ground_plane: bool = false,
+	ground_y_val: float = 0.0
 ) -> void:
 	velocity = initial_velocity
 	_vfx_layer = vfx_layer
@@ -153,6 +161,8 @@ func launch(
 	_rng = VFXSeed.create_rng(_active_seed, &"bounce")
 	_light_scale = maxf(light_scale_val, 0.0)
 	_speed_scale = maxf(speed_scale_val, 0.0)
+	_has_ground_plane = has_ground_plane
+	_ground_y = ground_y_val
 	_elapsed = 0.0
 	_light_pulse = 0.0
 	_launched = true
@@ -175,21 +185,10 @@ func _physics_process(delta: float) -> void:
 
 	var collision: KinematicCollision2D = move_and_collide(velocity * dt)
 	if collision != null:
-		var normal: Vector2 = collision.get_normal()
-		var vn: float = velocity.dot(normal)
-		var vt: Vector2 = velocity - normal * vn
-
-		if absf(vn) <= 22.0 and normal.y < -0.5:
-			velocity = vt * (bounce_tangent_friction * 0.96)
-		else:
-			var reflected: Vector2 = vt * bounce_tangent_friction - normal * vn * bounce_restitution
-			reflected = reflected.rotated(_rng.randf_range(-0.08, 0.08))
-			velocity = reflected
-			if absf(vn) > 35.0:
-				_light_pulse = 0.08
-				if is_instance_valid(_visual):
-					_visual.trigger_bounce_flash(collision.get_position())
-				bounced.emit(collision.get_position(), normal)
+		_apply_bounce(collision.get_normal(), collision.get_position())
+	elif _has_ground_plane and global_position.y >= _ground_y and velocity.y > 0.0:
+		global_position.y = _ground_y
+		_apply_bounce(Vector2.UP, global_position)
 
 	if is_instance_valid(_visual):
 		_visual.update_spark(global_position, velocity, life_ratio, dt)
@@ -212,6 +211,21 @@ func _physics_process(delta: float) -> void:
 			pool_finished.emit(self)
 		else:
 			queue_free()
+
+
+func _apply_bounce(normal: Vector2, hit_pos: Vector2) -> void:
+	var vn: float = velocity.dot(normal)
+	var vt: Vector2 = velocity - normal * vn
+	if absf(vn) <= 22.0 and normal.y < -0.5:
+		velocity = vt * (bounce_tangent_friction * 0.96)
+		return
+	var reflected: Vector2 = vt * bounce_tangent_friction - normal * vn * bounce_restitution
+	velocity = reflected.rotated(_rng.randf_range(-0.08, 0.08))
+	if absf(vn) > 35.0:
+		_light_pulse = 0.08
+		if is_instance_valid(_visual):
+			_visual.trigger_bounce_flash(hit_pos)
+		bounced.emit(hit_pos, normal)
 
 
 func _ensure_visual() -> void:

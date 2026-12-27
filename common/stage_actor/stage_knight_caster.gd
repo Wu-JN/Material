@@ -1,8 +1,8 @@
 class_name StageKnightCaster
 extends Node2D
 
-## 公共预览舞台 3D 投影骑士施法者（供各特效切片 demo_stage.tscn 复用调试）
-## 注意：仅用于预览调试，正式导出到游戏工程时随 demo_stage.* 一并剔除。
+## 公共预览舞台 3D 投影骑士施法者（供 common/arena/vfx_arena.tscn 复用调试）
+## 注意：仅用于预览调试，正式导出到游戏工程时随 common/arena/ 一并剔除。
 
 signal pose_track_finished()
 

@@ -21,8 +21,10 @@
 | `palettes/palette_fire.tres` / `palette_water.tres` | `VfxPalette` 预设 | 标准示例资源：火焰（赤红高发光、负重力上飘）与水流（冰蓝低泛光、正重力下落） |
 | `vfx_hit_cue.gd` | `VFXHitCue` | **打击锚点资源**：`time` / `freeze_duration` / `shake_*` / `push` / `skin` / `tag`（预留音效相位标识） |
 | `vfx_timing.gd` | `VFXTiming` | **Act Timing 时序契约**：`windup` / `duration` / `recovery` / `loop` / `fps` / `hits: Array[VFXHitCue]` 唯一时间真源 |
+| `vfx_space.gd` | `VfxSpace` | **全局 2.5D 空间标准**：锁定 `GROUND_Y_SCALE=0.5`、`HORIZON_Y=162`（地面占 40%）、`ARENA_BOUNDS` 与 4 层深度常数及椭圆/钳制辅助函数 |
 | `vfx_seed.gd` | `VFXSeed` | **确定性种子派生工具**：解析 `seed`+`take`、派生子 RNG、递归锁定 `GPUParticles2D.use_fixed_seed=true`（兼容 `twin_of` 光晕孪生） |
-| `stage_actor/` | 预览调试角色 | **3D 投影骑士施法者与弹簧稻草靶标**（`stage_knight_caster.tscn` / `stage_target_dummy.tscn`），专供 `demo_stage.tscn` 复用；**正式游戏导出时随 `demo_stage.*` 一并剔除** |
+| `arena/` | 公用试炼场 | **全项目唯一预览测试场景** `vfx_arena.tscn`（固定 40% 地面纵深、2.5D 透视网格、0.5 椭圆标尺、`y_sort` 木桩阵列、键鼠双模 HUD；**正式导出剔除**） |
+| `stage_actor/` | 预览调试角色 | **3D 投影骑士施法者与弹簧稻草靶标**（`stage_knight_caster.tscn` / `stage_target_dummy.tscn`），供 `vfx_arena.tscn` 复用；**正式导出时随 `common/arena/` 一并剔除** |
 
 ---
 
@@ -178,7 +180,8 @@ screen_fx.reset_immediate()                                    # 强制清零隐
 ### 离线 `BAKED` 预留位契约（高频小特效）
 - 未来受击火花/尘土/星芒可用 `Node2D` 包裹 `ColorSprite: AnimatedSprite2D` + 可选 `LightSprite: AnimatedSprite2D`（`pixel_light.gdshader`），加载 `.res` `SpriteFrames`，显式 `centered = false`、`offset = -pivot`、`TEXTURE_FILTER_NEAREST`，实现鸭子类型入池协议即可零改动接入 `VFXPool.spawn_visual()`。
 
-### 公共预览角色 `common/stage_actor/`（仅调试用，导出请剔除）
+### 公共预览资源 `common/arena/` & `common/stage_actor/`（仅调试用，导出请剔除）
+- `common/arena/vfx_arena.tscn`：全项目唯一 2.5D 测试道场，禁止为单个技能另建独立测试舞台。
 - `stage_knight_caster.tscn`（`StageKnightCaster`）：3D 投影骑士，11 种武器，内置 `cast_fire` / `cast_staff` / `sword_slash` / `heavy_slam` 预设，`get_cast_origin_world()` 获取施法点。
 - `stage_target_dummy.tscn`（`StageTargetDummy`）：Layer 3（`Enemy`）弹簧稻草靶标，支持 `apply_hit_cue()`、7 种元素染色与稻草迸溅。
 

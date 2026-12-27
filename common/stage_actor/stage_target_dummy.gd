@@ -1,8 +1,8 @@
 class_name StageTargetDummy
 extends Area2D
 
-## 公共预览舞台弹簧稻草靶标（Layer 3 = Enemy，供各特效切片 demo_stage.tscn 复用调试）
-## 注意：仅用于预览调试，正式导出到游戏工程时随 demo_stage.* 一并剔除。
+## 公共预览舞台弹簧稻草靶标（Layer 3 = Enemy，供 common/arena/vfx_arena.tscn 复用调试）
+## 注意：仅用于预览调试，正式导出到游戏工程时随 common/arena/ 一并剔除。
 
 signal dummy_hit(push: float, skin: StringName)
 

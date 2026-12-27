@@ -18,14 +18,15 @@
 | `explosion_cloud_field.gdshaderinc` | 共享云场头 | 无接缝连续多球翻卷积云 SDF（`cloud_head_y` / `cloud_roll_puff` / `cloud_stem_puff`）、双相位环形涡流 Flow-Map、紧凑非对称基浪、3D 有限差分伪法线、火焰内照反光与延迟由外向内冷却场 |
 | `explosion_pillar.gdshader` | ColorLayer Shader | `Mix` 4 阶 Bayer 3D 体积烟云 + 暖色内照反光 + 5 阶全云团受光火焰体与延迟由外向内冷却溶解（零硬编码 RGB） |
 | `explosion_core_light.gdshader` | LightLayer Shader | `blend_add` 随云头收束的初始核心光柱 + 克制 Bayer 抖动 HDR 内腔高光（`f_val >= 0.76`，零硬编码 RGB） |
-| `demo_stage.tscn` / `demo_stage.gd` | 独立测试舞台 | 复用 `StageKnightCaster` + `StageTargetDummy`，支持 `[Space/左键]` 释放、`[Tab]` 换肤、`[R]` 打断复位、`[S]` 切种子 |
 
-## 交互快捷键（`demo_stage.tscn`）
+> 2.5D 透视压扁比（`VfxSpace.GROUND_SCALE`）与 4 层深度（`Z_GROUND_DECAL` / `Z_AIRBORNE` / `SCREEN_VFX_CANVAS_LAYER`）统一引用 `res://common/vfx_space.gd`。
 
-- **`[Space]` / `[左键]`**：默认靶心 / 鼠标地面落点释放爆裂魔法。
-- **`[Tab]`**：循环切换调色板 `Fire (palette_fire.tres)` → `Water (palette_water.tres)` → `Arcane`（播放中支持实时换肤）。
-- **`[R]`**：随时强制打断演出并 100% 干净还原 `CanvasModulate`、相机 Zoom/Offset、`Engine.time_scale`、`ScreenVFXLayer`、角色靶标与 `VFXPool(1/1)`。
-- **`[S]`**：切换确定性随机种子（同步锁定魔法阵符文、弹坑裂网、柱体域扭曲、碎岩、全部粒子与相机震屏）。
+## 预览操作（统一试炼场 `res://common/arena/vfx_arena.tscn`）
+
+- 按 **`[2]`** 或点击 HUD **`[2] Explosion`** 切换至爆裂魔法。
+- **`[Space]` / `[左键]` / 按钮**：在默认靶心或鼠标地面落点释放（自动经 `VfxSpace.clamp_to_arena()` 钳制）。
+- **`[Tab]` / 按钮**：全局切换调色板 `Native` → `Fire` → `Water` → `Arcane`。
+- **`[S]` / 按钮**：切换确定性随机种子；**`[R]` / 按钮**：强制打断并 100% 清理复位。
 
 ## 接入示例
 

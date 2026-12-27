@@ -1,0 +1,505 @@
+[gd_scene load_steps=34 format=3]
+
+[ext_resource type="Script" path="res://effects/talisman_array/talisman_array_visual.gd" id="1_script"]
+[ext_resource type="Shader" path="res://effects/talisman_array/talisman_formation.gdshader" id="2_form_c"]
+[ext_resource type="Shader" path="res://effects/talisman_array/talisman_formation_light.gdshader" id="3_form_l"]
+[ext_resource type="Shader" path="res://effects/talisman_array/talisman_card.gdshader" id="4_card_c"]
+[ext_resource type="Shader" path="res://effects/talisman_array/talisman_card_light.gdshader" id="5_card_l"]
+[ext_resource type="Shader" path="res://effects/talisman_array/talisman_shockwave.gdshader" id="6_sw_c"]
+[ext_resource type="Shader" path="res://effects/talisman_array/talisman_shockwave_light.gdshader" id="7_sw_l"]
+[ext_resource type="Shader" path="res://effects/talisman_array/talisman_ripple_light.gdshader" id="8_rip_l"]
+[ext_resource type="Shader" path="res://common/pixel_dither.gdshader" id="9_dither"]
+[ext_resource type="Shader" path="res://effects/talisman_array/talisman_beam_light.gdshader" id="10_beam_l"]
+[ext_resource type="Shader" path="res://effects/talisman_array/talisman_particle_light.gdshader" id="11_pt_l"]
+
+[sub_resource type="ShaderMaterial" id="Mat_form_c"]
+shader = ExtResource("2_form_c")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/step_fps = 24.0
+shader_parameter/seed_offset = 0.0
+shader_parameter/pixel_grid = Vector2(208, 104)
+shader_parameter/unfold_progress = 0.0
+shader_parameter/dissolve_progress = 0.0
+shader_parameter/charge_boost = 0.0
+shader_parameter/noise_turbulence = 0.45
+shader_parameter/hdr_scale = 1.0
+
+[sub_resource type="ShaderMaterial" id="Mat_sw_c"]
+shader = ExtResource("6_sw_c")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/step_fps = 24.0
+shader_parameter/seed_offset = 0.0
+shader_parameter/pixel_grid = Vector2(264, 132)
+shader_parameter/burst_progress = 0.0
+shader_parameter/noise_turbulence = 0.45
+shader_parameter/hdr_scale = 1.0
+
+[sub_resource type="ShaderMaterial" id="Mat_back_c"]
+shader = ExtResource("4_card_c")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/step_fps = 24.0
+shader_parameter/card_px_size = Vector2(11, 20)
+shader_parameter/use_instance_custom = true
+shader_parameter/noise_turbulence = 0.45
+shader_parameter/hdr_scale = 1.0
+
+[sub_resource type="ShaderMaterial" id="Mat_master_c"]
+shader = ExtResource("4_card_c")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/step_fps = 24.0
+shader_parameter/card_px_size = Vector2(26, 44)
+shader_parameter/use_instance_custom = false
+shader_parameter/single_custom = Vector4(0.37, 0, 0, 0.25)
+shader_parameter/single_meta = Vector4(0, 0, 1, 1)
+shader_parameter/noise_turbulence = 0.45
+shader_parameter/hdr_scale = 1.0
+
+[sub_resource type="ShaderMaterial" id="Mat_front_c"]
+shader = ExtResource("4_card_c")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/step_fps = 24.0
+shader_parameter/card_px_size = Vector2(11, 20)
+shader_parameter/use_instance_custom = true
+shader_parameter/noise_turbulence = 0.45
+shader_parameter/hdr_scale = 1.0
+
+[sub_resource type="ShaderMaterial" id="Mat_dither_c"]
+shader = ExtResource("9_dither")
+shader_parameter/palette_size = 0
+shader_parameter/alpha_scale = 1.0
+shader_parameter/translucent = false
+shader_parameter/hdr_scale = 1.0
+
+[sub_resource type="ShaderMaterial" id="Mat_dither_soft"]
+shader = ExtResource("9_dither")
+shader_parameter/palette_size = 0
+shader_parameter/alpha_scale = 0.52
+shader_parameter/translucent = true
+shader_parameter/hdr_scale = 1.0
+
+[sub_resource type="ShaderMaterial" id="Mat_form_l"]
+shader = ExtResource("3_form_l")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/step_fps = 24.0
+shader_parameter/seed_offset = 0.0
+shader_parameter/pixel_grid = Vector2(208, 104)
+shader_parameter/unfold_progress = 0.0
+shader_parameter/dissolve_progress = 0.0
+shader_parameter/charge_boost = 0.0
+shader_parameter/noise_turbulence = 0.45
+shader_parameter/hdr_scale = 1.25
+shader_parameter/light_strength = 0.48
+
+[sub_resource type="ShaderMaterial" id="Mat_rip_l"]
+shader = ExtResource("8_rip_l")
+shader_parameter/ramp_steps = 6
+shader_parameter/light_strength = 0.42
+shader_parameter/hdr_scale = 1.25
+
+[sub_resource type="ShaderMaterial" id="Mat_sw_l"]
+shader = ExtResource("7_sw_l")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/step_fps = 24.0
+shader_parameter/seed_offset = 0.0
+shader_parameter/pixel_grid = Vector2(264, 132)
+shader_parameter/burst_progress = 0.0
+shader_parameter/noise_turbulence = 0.45
+shader_parameter/hdr_scale = 1.25
+shader_parameter/light_strength = 0.52
+
+[sub_resource type="ShaderMaterial" id="Mat_beam_l"]
+shader = ExtResource("10_beam_l")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/step_fps = 24.0
+shader_parameter/light_strength = 0.72
+shader_parameter/hdr_scale = 1.25
+shader_parameter/beam_alpha = 0.0
+
+[sub_resource type="ShaderMaterial" id="Mat_back_l"]
+shader = ExtResource("5_card_l")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/step_fps = 24.0
+shader_parameter/card_px_size = Vector2(11, 20)
+shader_parameter/use_instance_custom = true
+shader_parameter/noise_turbulence = 0.45
+shader_parameter/hdr_scale = 1.25
+shader_parameter/light_strength = 0.32
+
+[sub_resource type="ShaderMaterial" id="Mat_master_l"]
+shader = ExtResource("5_card_l")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/step_fps = 24.0
+shader_parameter/card_px_size = Vector2(26, 44)
+shader_parameter/use_instance_custom = false
+shader_parameter/single_custom = Vector4(0.37, 0, 0, 0.25)
+shader_parameter/single_meta = Vector4(0, 0, 1, 1)
+shader_parameter/noise_turbulence = 0.45
+shader_parameter/hdr_scale = 1.25
+shader_parameter/light_strength = 0.36
+
+[sub_resource type="ShaderMaterial" id="Mat_front_l"]
+shader = ExtResource("5_card_l")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/step_fps = 24.0
+shader_parameter/card_px_size = Vector2(11, 20)
+shader_parameter/use_instance_custom = true
+shader_parameter/noise_turbulence = 0.45
+shader_parameter/hdr_scale = 1.25
+shader_parameter/light_strength = 0.32
+
+[sub_resource type="ShaderMaterial" id="Mat_pt_light_rain"]
+shader = ExtResource("11_pt_l")
+shader_parameter/light_strength = 0.48
+shader_parameter/hdr_scale = 1.25
+
+[sub_resource type="ShaderMaterial" id="Mat_pt_light"]
+shader = ExtResource("11_pt_l")
+shader_parameter/light_strength = 0.58
+shader_parameter/hdr_scale = 1.25
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_aura"]
+emission_shape = 3
+emission_box_extents = Vector3(84, 34, 1)
+direction = Vector3(0, -1, 0)
+spread = 28.0
+initial_velocity_min = 12.0
+initial_velocity_max = 36.0
+gravity = Vector3(0, -42, 0)
+damping_min = 0.08
+damping_max = 0.2
+scale_min = 0.8
+scale_max = 1.3
+turbulence_enabled = true
+turbulence_noise_strength = 0.4
+turbulence_noise_scale = 2.0
+turbulence_influence_min = 0.008
+turbulence_influence_max = 0.02
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_sparks"]
+emission_shape = 3
+emission_box_extents = Vector3(76, 26, 1)
+direction = Vector3(0, -1, 0)
+spread = 65.0
+initial_velocity_min = 48.0
+initial_velocity_max = 115.0
+gravity = Vector3(0, 140, 0)
+damping_min = 0.1
+damping_max = 0.35
+scale_min = 0.7
+scale_max = 1.2
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_burst"]
+emission_shape = 1
+emission_sphere_radius = 12.0
+direction = Vector3(0, -1, 0)
+spread = 110.0
+initial_velocity_min = 65.0
+initial_velocity_max = 175.0
+gravity = Vector3(0, 140, 0)
+damping_min = 0.15
+damping_max = 0.45
+scale_min = 0.8
+scale_max = 1.5
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_ash"]
+emission_shape = 3
+emission_box_extents = Vector3(80, 32, 1)
+direction = Vector3(0.15, -1, 0)
+spread = 55.0
+initial_velocity_min = 14.0
+initial_velocity_max = 46.0
+gravity = Vector3(0, -42, 0)
+damping_min = 0.12
+damping_max = 0.28
+scale_min = 0.8
+scale_max = 1.4
+turbulence_enabled = true
+turbulence_noise_strength = 0.6
+turbulence_noise_scale = 1.8
+turbulence_influence_min = 0.01
+turbulence_influence_max = 0.025
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_smoke"]
+emission_shape = 3
+emission_box_extents = Vector3(56, 18, 1)
+direction = Vector3(0, -1, 0)
+spread = 60.0
+initial_velocity_min = 18.0
+initial_velocity_max = 52.0
+gravity = Vector3(0, -42, 0)
+damping_min = 0.25
+damping_max = 0.55
+scale_min = 1.8
+scale_max = 3.8
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_rain"]
+emission_shape = 3
+emission_box_extents = Vector3(76, 10, 1)
+direction = Vector3(0, 1, 0)
+spread = 10.0
+initial_velocity_min = 340.0
+initial_velocity_max = 460.0
+gravity = Vector3(0, 260, 0)
+scale_min = 0.75
+scale_max = 1.0
+
+[node name="TalismanArrayVisual" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_script")
+
+[node name="ColorLayer" type="Node2D" parent="."]
+z_index = 0
+
+[node name="FormationGroundColor" type="Node2D" parent="ColorLayer"]
+z_index = -10
+scale = Vector2(1, 0.5)
+
+[node name="FormationColorRect" type="ColorRect" parent="ColorLayer/FormationGroundColor"]
+texture_filter = 1
+material = SubResource("Mat_form_c")
+offset_left = -104.0
+offset_top = -104.0
+offset_right = 104.0
+offset_bottom = 104.0
+mouse_filter = 2
+
+[node name="BackCardsColor" type="MultiMeshInstance2D" parent="ColorLayer"]
+z_index = 0
+texture_filter = 1
+material = SubResource("Mat_back_c")
+
+[node name="ShockwaveColorPivot" type="Node2D" parent="ColorLayer"]
+z_index = -7
+scale = Vector2(1, 0.5)
+
+[node name="ShockwaveColorRect" type="ColorRect" parent="ColorLayer/ShockwaveColorPivot"]
+texture_filter = 1
+material = SubResource("Mat_sw_c")
+offset_left = -132.0
+offset_top = -132.0
+offset_right = 132.0
+offset_bottom = 132.0
+mouse_filter = 2
+
+[node name="MasterCardColor" type="ColorRect" parent="ColorLayer"]
+visible = false
+z_index = 2
+texture_filter = 1
+material = SubResource("Mat_master_c")
+offset_left = -13.0
+offset_top = -44.0
+offset_right = 13.0
+offset_bottom = 0.0
+mouse_filter = 2
+
+[node name="FrontCardsColor" type="MultiMeshInstance2D" parent="ColorLayer"]
+z_index = 4
+texture_filter = 1
+material = SubResource("Mat_front_c")
+
+[node name="AuraEmbersColor" type="GPUParticles2D" parent="ColorLayer"]
+z_index = 11
+texture_filter = 1
+material = SubResource("Mat_dither_c")
+emitting = false
+amount = 48
+lifetime = 0.85
+use_fixed_seed = true
+local_coords = true
+process_material = SubResource("PPM_aura")
+
+[node name="ImpactSparksColor" type="GPUParticles2D" parent="ColorLayer"]
+z_index = 11
+texture_filter = 1
+material = SubResource("Mat_dither_c")
+emitting = false
+amount = 96
+lifetime = 0.42
+use_fixed_seed = true
+local_coords = true
+process_material = SubResource("PPM_sparks")
+
+[node name="DetonateBurstColor" type="GPUParticles2D" parent="ColorLayer"]
+z_index = 11
+texture_filter = 1
+material = SubResource("Mat_dither_c")
+emitting = false
+amount = 120
+lifetime = 0.78
+one_shot = true
+explosiveness = 0.92
+use_fixed_seed = true
+local_coords = true
+process_material = SubResource("PPM_burst")
+
+[node name="AshDriftersColor" type="GPUParticles2D" parent="ColorLayer"]
+z_index = 11
+texture_filter = 1
+material = SubResource("Mat_dither_c")
+emitting = false
+amount = 110
+lifetime = 0.56
+one_shot = true
+explosiveness = 0.35
+use_fixed_seed = true
+local_coords = true
+process_material = SubResource("PPM_ash")
+
+[node name="SoftLayer" type="Node2D" parent="."]
+z_index = 0
+
+[node name="DetonateSmokeSoft" type="GPUParticles2D" parent="SoftLayer"]
+z_index = 10
+texture_filter = 1
+material = SubResource("Mat_dither_soft")
+emitting = false
+amount = 64
+lifetime = 0.86
+one_shot = true
+explosiveness = 0.78
+use_fixed_seed = true
+local_coords = true
+process_material = SubResource("PPM_smoke")
+
+[node name="LightLayer" type="Node2D" parent="."]
+z_index = 0
+
+[node name="FormationGroundLight" type="Node2D" parent="LightLayer"]
+z_index = -9
+scale = Vector2(1, 0.5)
+
+[node name="FormationLightRect" type="ColorRect" parent="LightLayer/FormationGroundLight"]
+texture_filter = 1
+material = SubResource("Mat_form_l")
+offset_left = -104.0
+offset_top = -104.0
+offset_right = 104.0
+offset_bottom = 104.0
+mouse_filter = 2
+
+[node name="RipplesLight" type="MultiMeshInstance2D" parent="LightLayer"]
+z_index = -8
+texture_filter = 1
+material = SubResource("Mat_rip_l")
+
+[node name="MasterBeamPivot" type="Node2D" parent="LightLayer"]
+visible = false
+z_index = 12
+
+[node name="MasterBeamLight" type="TextureRect" parent="LightLayer/MasterBeamPivot"]
+texture_filter = 1
+material = SubResource("Mat_beam_l")
+offset_left = -13.0
+offset_top = -210.0
+offset_right = 13.0
+offset_bottom = 0.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="BackCardsLight" type="MultiMeshInstance2D" parent="LightLayer"]
+z_index = 1
+texture_filter = 1
+material = SubResource("Mat_back_l")
+
+[node name="ShockwaveLightPivot" type="Node2D" parent="LightLayer"]
+z_index = -6
+scale = Vector2(1, 0.5)
+
+[node name="ShockwaveLightRect" type="ColorRect" parent="LightLayer/ShockwaveLightPivot"]
+texture_filter = 1
+material = SubResource("Mat_sw_l")
+offset_left = -132.0
+offset_top = -132.0
+offset_right = 132.0
+offset_bottom = 132.0
+mouse_filter = 2
+
+[node name="MasterCardLight" type="ColorRect" parent="LightLayer"]
+visible = false
+z_index = 3
+texture_filter = 1
+material = SubResource("Mat_master_l")
+offset_left = -13.0
+offset_top = -44.0
+offset_right = 13.0
+offset_bottom = 0.0
+mouse_filter = 2
+
+[node name="FrontCardsLight" type="MultiMeshInstance2D" parent="LightLayer"]
+z_index = 5
+texture_filter = 1
+material = SubResource("Mat_front_l")
+
+[node name="RainStreaksLight" type="GPUParticles2D" parent="LightLayer"]
+z_index = 13
+position = Vector2(0, -162)
+texture_filter = 1
+material = SubResource("Mat_pt_light_rain")
+emitting = false
+amount = 28
+lifetime = 0.28
+use_fixed_seed = true
+local_coords = true
+process_material = SubResource("PPM_rain")
+
+[node name="AuraEmbersLight" type="GPUParticles2D" parent="LightLayer"]
+z_index = 13
+texture_filter = 1
+material = SubResource("Mat_pt_light")
+emitting = false
+amount = 48
+lifetime = 0.85
+use_fixed_seed = true
+local_coords = true
+process_material = SubResource("PPM_aura")
+metadata/twin_of = "ColorLayer/AuraEmbersColor"
+
+[node name="ImpactSparksLight" type="GPUParticles2D" parent="LightLayer"]
+z_index = 13
+texture_filter = 1
+material = SubResource("Mat_pt_light")
+emitting = false
+amount = 96
+lifetime = 0.42
+use_fixed_seed = true
+local_coords = true
+process_material = SubResource("PPM_sparks")
+metadata/twin_of = "ColorLayer/ImpactSparksColor"
+
+[node name="DetonateBurstLight" type="GPUParticles2D" parent="LightLayer"]
+z_index = 13
+texture_filter = 1
+material = SubResource("Mat_pt_light")
+emitting = false
+amount = 120
+lifetime = 0.78
+one_shot = true
+explosiveness = 0.92
+use_fixed_seed = true
+local_coords = true
+process_material = SubResource("PPM_burst")
+metadata/twin_of = "ColorLayer/DetonateBurstColor"
+
+[node name="AshEmbersLight" type="GPUParticles2D" parent="LightLayer"]
+z_index = 13
+texture_filter = 1
+material = SubResource("Mat_pt_light")
+emitting = false
+amount = 48
+lifetime = 0.56
+one_shot = true
+explosiveness = 0.4
+use_fixed_seed = true
+local_coords = true
+process_material = SubResource("PPM_ash")

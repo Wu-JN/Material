@@ -1,24 +1,17 @@
-[gd_resource type="Resource" script_class="VFXTiming" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="VFXTiming" format=3 uid="uid://b27swwldhbtun"]
 
 [ext_resource type="Script" uid="uid://bu7vouokesk8s" path="res://common/vfx_timing.gd" id="1_timing"]
 [ext_resource type="Script" uid="uid://bumfo5oku3mmt" path="res://common/vfx_hit_cue.gd" id="2_cue"]
 
 [sub_resource type="Resource" id="Resource_cast_cue"]
 script = ExtResource("2_cue")
-time = 0.0
-freeze_duration = 0.0
-freeze_time_scale = 0.04
-shake_intensity = 0.0
-shake_duration = 0.0
 push = 0.0
-skin = &""
 tag = &"cast"
 
 [sub_resource type="Resource" id="Resource_impact_cue"]
 script = ExtResource("2_cue")
 time = 0.2
 freeze_duration = 0.045
-freeze_time_scale = 0.04
 shake_intensity = 6.5
 shake_duration = 0.24
 push = 1.6
@@ -30,6 +23,5 @@ script = ExtResource("1_timing")
 windup = 0.2
 duration = 0.52
 recovery = 0.45
-loop = false
 fps = 16
 hits = Array[ExtResource("2_cue")]([SubResource("Resource_cast_cue"), SubResource("Resource_impact_cue")])

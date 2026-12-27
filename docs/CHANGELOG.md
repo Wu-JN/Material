@@ -6,6 +6,9 @@
 ## [Unreleased]
 
 ### Added
+- 新增垂直切片 `effects/talisman_array/`（镇妖符阵伪 2.5D 四阶段 GPU 像素演出，总时长 `3.55s`）：逻辑/三层视觉/后处理分离、11 份程序化 Shader、`MultiMesh` 驱动 68 道雨符 + 1 道巨型主镇符 + 69 处地面微涟漪（遵循 `VfxSpace` 椭圆压扁与 Y-Sort 分层）、精简空中 `1×12` 灵气细线（`RainStreaksLight` 28 粒子）、全链路 `VfxPalette` 换肤（道符金红/寒冰水系自动适配）、`VFXSeed` 确定性与 `VFXTiming` 10 锚点打击时序，并接入公用试炼场 `vfx_arena.tscn`。
+- 新增全局 2.5D 空间标准常数类 `VfxSpace`（`common/vfx_space.gd`）：锁定 `GROUND_Y_SCALE = 0.5`、`HORIZON_Y = 162.0`（天空 60% / 地面 40%）、`ARENA_BOUNDS = Rect2(36, 174, 408, 84)` 与标准 4 层深度（`Z_GROUND_DECAL = -10` / `Z_ENTITY_YSORT = 0` / `Z_AIRBORNE = 10` / `SCREEN_VFX_CANVAS_LAYER = 50`），并提供椭圆转换与边界钳制辅助函数。
+- 新增全项目唯一公用 2.5D 试炼场 `common/arena/`（`vfx_arena.tscn` / `vfx_arena.gd` / `vfx_arena_backdrop.gd` / `vfx_arena_reticle.gd`）：固定 40% 地面纵深与 2.5D 透视参考线、4 靶 `y_sort_enabled` 木桩阵列、唯一 `Camera2D` / `WorldEnvironment` Glow / `CanvasModulate`、多技能同屏并发（含 `reset_environment_requested` 活跃计数保护），以及与 `[1/2/3]`/`[Space]`/`[Tab]`/`[S]`/`[R]` 完全等价的可点击 HUD 按钮工具栏。
 - `effects/explosion/` 增量文件：`explosion_timing.tres`（`VFXTiming` + 6 锚点）、`explosion_debris.gd`（色板驱动碎岩）、`crater_math.gdshaderinc` & `crater_ember_light.gdshader`（2.5D 阶梯弹坑与余温裂纹）、`explosion_cloud_field.gdshaderinc` & `explosion_core_light.gdshader`（连续翻卷蘑菇云场与克制 HDR 核心光层）；`demo_stage` 支持 `[Tab]` 火/水/奥术实时换肤与 `[S]` 随机种子切换。
 - `effects/great_fireball/` 增量文件：`great_fireball_timing.tres`（`VFXTiming` + `cast`/`impact` 打击锚点）、`great_fireball_impact.gd`（物理探测/64 向遮挡/调色板采样/确定性火星辅助类）、`great_fireball_field.gdshaderinc`（共享 SDF 与 `noise_turbulence` 调制）与 `great_fireball_light.gdshader`（`blend_add` 发光层）；`demo_stage` 新增可扩展 `test_palettes` 数组、`Tab` 键实时切换 `palette_fire.tres` ↔ `palette_water.tres` 及右上角 `PaletteLabel`。
 - 新增 `VfxPalette` 数据驱动换肤与元素风格资源（`common/vfx_palette.gd`）及 2 份示例预设 `common/palettes/palette_fire.tres`（赤红高发光、负重力）、`palette_water.tres`（冰蓝低泛光、正重力）；在 `VFXPalettes` 增补 `to_vfx_palette()` 桥接，在 `VFXPool` 与 `HitSparkVFX` 接入鸭子类型 `apply_palette(palette)`（支持 `null` 复原防复用串色），并明确禁止在技能 Shader 中硬编码 RGB。
@@ -17,6 +20,14 @@
 - 建立 `.agents/` Agent 治理层（`rules/gdscript.md`、`rules/docs-sync.md`、空 `.gdignore`）与 `docs/` 外置记忆层（`ARCHITECTURE.md`、`TASKS.md`、`CHANGELOG.md`、空 `.gdignore`）。
 
 ### Changed
+- 适配 `GreatFireball` / `ForgingSpark` 支持可选 2.5D 落点 `target_pos` 与虚拟地面 `ground_y`（爆裂底部按 `VfxSpace.GROUND_Y_SCALE` 椭圆贴地裁剪，火星在落点深度平面弹跳），并在 `vfx_arena.tscn` 移除底边 `ArenaFloor` 硬碰撞条，解决火球始终落至屏幕最底部的问题。
+- 最小侵入对齐 `effects/great_fireball/`、`effects/explosion/`、`effects/talisman_array/` 全部地面压扁比（`scale.y` / `GROUND_SCALE`）、局部光源倾角、胶囊/涟漪椭圆半轴及 4 层 `z_index` 至 `VfxSpace` 契约（不改动核心 Shader 视觉与逻辑）；将 `project.godot` 主场景切换至 `res://common/arena/vfx_arena.tscn`。
+- 同步更新 `docs/ARCHITECTURE.md`、`.agents/skills/vfx-craft/SKILL.md`、`AGENTS.md`、`docs/TASKS.md`、`common/README.md` 与三技能 `README.md`，固化「新技能统一注册到 `vfx_arena.tscn` 测试，禁止自建独立背景与相机」硬性规范。
+
+### Removed
+- 彻底移除 3 个技能切片各自维护的旧独立测试舞台（含 `.uid`，共 9 个文件）：`effects/great_fireball/demo_stage.*`、`effects/explosion/demo_stage.*`、`effects/talisman_array/demo_stage.*`。
+
+### Changed (Previous)
 - 重构 `effects/explosion/` 接入新版 GPU 像素特效架构并完成核爆蘑菇云多轮视觉打磨：接入 `VFXTiming` / `hit_cue_requested` / `VFXSeed` / `VfxPalette` 与 `ColorLayer`-`LightLayer` 分层（零硬编码 RGB、禁裸 `TIME`）；云体改为无接缝连续多球翻卷 SDF、双相位环形涡流、紧凑非对称基浪（约云冠 55%–60% 宽）、3D 有限差分伪法线、火焰内照反光与延迟由外向内冷却曲线（爆发期全云团保持 3D 火焰色，末段自然冷却为灰烟）；弹坑升级为 10 条渐细蛛网裂纹与 `FRAGCOORD` Bayer 溶解；`demo_stage` 升级为 `StageKnightCaster` + 3× `StageTargetDummy`。
 - 重构 `effects/great_fireball/` 接入新版 GPU 像素特效架构：`great_fireball.gd` 拆瘦至 491 行并接入 `VFXTiming` / `hit_cue_requested` / `VFXSeed` / `VfxPalette`；Shader 全面切换 `#include "res://common/pixel_vfx.gdshaderinc"`、显式 `anim_time`、`pvfx_imod` 与动态 `color_ramp`（零硬编码 RGB、禁裸 `TIME`）；`GreatFireballVisual` 与 `ForgingSparkVisual` 落实 `Color`/`Soft`（Mix，`hdr_scale=1.0`）与 `Light`（`blend_add` + 3 组同种子 Light Twin / `SparkLightOverlay`）分层，物理火星同步换肤与重力联动；`demo_stage` 替换接入 `StageKnightCaster` + `StageTargetDummy` + `VFXStageDirector` 与克制 Forward+ `Glow` 并移除 `TargetWall`（`[W]` 改为开关标靶）。
 - 升级 `VFXPool`（支持 `params["target_parent"]` 双层 `PixelVFXLayer` 分桶路由并固化标准 `params` 与 `BAKED` 预留位契约）、`VFXStageDirector`（新增 `trigger_hit_cue` 与 `deterministic_shake_seed`）及 `HitSparkVFX`（支持可选种子/镜像/倍速/色板/发光倍率）。

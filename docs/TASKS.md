@@ -5,7 +5,7 @@
 ## 1. 当前阶段与环境基线
 
 - **最后更新**：`2026-12-27`
-- **当前阶段**：已完成 Phase 1 公共层/治理层升级、`VfxPalette` 数据驱动换肤机制、阶段 3 `effects/great_fireball/` 与阶段 2 `effects/explosion/` 全量 GPU 重构及蘑菇云多轮视觉打磨（均通过 `verify.ps1 -Vulkan -StrictLint` `0 fail, 0 warn` 与联系表审图）。
+- **当前阶段**：已完成 `VfxSpace` + 唯一公用试炼场 `common/arena/vfx_arena.tscn` 重构，并新增与调优 `effects/talisman_array/`（68 雨符 + 1 主镇符 + 69 地面微涟漪，空中黄色细线精简至 28 道）。
 - **验证环境**：
   - Godot：`D:\Antigrivaty\Godot_v4.8\Godot_v4.8-stable_win64_console.exe`（`v4.8.stable` Forward+；`verify.ps1` 默认仍为 `E:\...`，调用时传 `-GodotPath`）
   - 渲染后端：Vulkan 1.4 Forward+（AMD Radeon RX 6650 XT）
@@ -14,13 +14,13 @@
 
 ## 2. 已完成项 `[x]`
 
-- [x] `VfxPalette` 数据驱动换肤增量：新增 `common/vfx_palette.gd`、`common/palettes/palette_fire.tres` & `palette_water.tres`，扩展 `VFXPalettes.to_vfx_palette()`、`VFXPool` 与 `HitSparkVFX` 的 `apply_palette(palette)` 契约（含 `null` 复原防复用串色）。
-- [x] 阶段 3 — 重构 `effects/great_fireball/` 并偿还技术债：拆出 `great_fireball_impact.gd`（单脚本全 ≤500 行）、接入 `VFXTiming`/`VFXSeed`/`VfxPalette` 与 `Color`/`Soft`/`Light` 分层（零硬编码 RGB、禁裸 `TIME`）、`demo_stage` 升级骑士/稻草标靶（移除砖墙并修复自碰撞误判）与 `Tab` 火/水热切，通过 `-Vulkan -StrictLint` 与联系表审图。
-- [x] 阶段 2 — 重构 `effects/explosion/` 接入新版 GPU 像素特效架构并完成核爆蘑菇云多轮视觉打磨：`VFXTiming`/`VFXSeed`/`VfxPalette`/`Color-Light` 分层、连续翻卷云团与双相位涡流、紧凑非对称基浪、延迟由外向内冷却、10 条蛛网裂纹弹坑与 `StageKnightCaster`/`StageTargetDummy` 舞台，通过 `-Vulkan -StrictLint` 与火/水联系表审图。
+- [x] 新增并调优垂直切片 `effects/talisman_array/`（镇妖符阵：四阶段 2.5D GPU 像素演出、68 雨符 + 1 主镇符 + 69 地面微涟漪 `MultiMesh`、`RainStreaksLight` 精简至 28 道 `1×12` 灵气细线、接入 `VfxSpace` / `VFXTiming` / `VFXSeed` / `VfxPalette` 与公用试炼场 `vfx_arena.tscn`）。
+- [x] 建立全局 2.5D 空间标准 `VfxSpace`（`GROUND_Y_SCALE=0.5`、`HORIZON_Y=162` 地面占 40%、`ARENA_BOUNDS`、4 层深度）与唯一公用试炼场 `common/arena/vfx_arena.tscn`（含可点击键鼠双模工具栏、多技能并发、无底边硬地面），最小侵入对齐 `great_fireball`（含 2.5D 落点 `target_pos` 与虚拟地面火星弹跳）、`explosion`、`talisman_array`，彻底移除 3 组旧 `demo_stage.*` 并同步全部文档。
+- [x] 阶段 3 — 重构 `effects/great_fireball/` 并偿还技术债：拆出 `great_fireball_impact.gd`（单脚本全 ≤500 行）、接入 `VFXTiming`/`VFXSeed`/`VfxPalette` 与 `Color`/`Soft`/`Light` 分层（零硬编码 RGB、禁裸 `TIME`）。
 
 ## 3. 当前待办 `[ ]`
 
-- [ ] **阶段 4 — 扩展预留与新切片**：按需新增元素球调色板预设（雷球/光球/毒球等 `.tres` 直接接入 `great_fireball/demo_stage.tscn` 的 `test_palettes`）、落地 `HitSparkVFX` 标准化 `.tscn` 或首个 `BAKED`（`AnimatedSprite2D`/`SpriteFrames`）高频小特效样板，以及后续 `effects/<new_effect>/` 新切片。
+- [ ] **阶段 4 — 扩展预留与新切片**：按需新增元素球调色板预设（雷球/光球/毒球等 `.tres` 接入 `common/arena/vfx_arena.gd`）、落地 `HitSparkVFX` 标准化 `.tscn` 或首个 `BAKED`（`AnimatedSprite2D`/`SpriteFrames`）高频小特效样板，以及后续 `effects/<new_effect>/` 新切片。
 
 ## 4. 已知踩坑速查
 
@@ -44,8 +44,8 @@
 - [ ] 开工前先读 `.agents/skills/vfx-craft/SKILL.md`（核对 Color/Soft/Light、色板、种子、时序与预留扩展位）
 - [ ] 逻辑与视觉分离（碰撞/光源/音频留主世界，纯视觉入 `PixelVFXLayer`，所有贴图/采样器锁 `Nearest`）
 - [ ] Shader `#include "res://common/pixel_vfx.gdshaderinc"` + 显式 `anim_time`（禁裸 `TIME`）；烟尘走 `pixel_dither` `translucent=true`，辉光走 `pixel_light`（粒子光晕设 `twin_of`）
-- [ ] 接入 `VfxPalette` + `apply_palette(palette)`（禁 Shader 硬编码 RGB）、`VFXSeed`（`use_fixed_seed=true`）、`VFXTiming`/`VFXHitCue` 与 `VFXPool` 标准 `params` 契约
-- [ ] `demo_stage.tscn` 直接复用 `common/stage_actor/stage_knight_caster.tscn` 与 `stage_target_dummy.tscn`（正式导出时一并剔除）
+- [ ] 接入 `VfxSpace`（`GROUND_Y_SCALE=0.5` 与 4 层深度 `Z_GROUND_DECAL`/`Z_ENTITY_YSORT`/`Z_AIRBORNE`/`SCREEN_VFX_CANVAS_LAYER`）、`VfxPalette` + `apply_palette(palette)`、`VFXSeed`（`use_fixed_seed=true`）、`VFXTiming`/`VFXHitCue` 与 `VFXPool` 标准 `params` 契约
+- [ ] 统一注册到 `common/arena/vfx_arena.tscn`（`vfx_arena.gd`）及 `demo_cast_<name>()` 截帧入口，**严禁**新建独立 `demo_stage.tscn`
 - [ ] GDScript 2.0 全量静态类型，单脚本 ≤500 行，切片内 `.gd` 用 `./` 相对路径，公共依赖用 `res://common/`，保留 `.uid`
 - [ ] 按 `Draft -> Render -> Look -> Refine` 执行 `tools\render_sheet.ps1` 审图 ≥3 轮，清理 `records/`
 - [ ] 运行 `tools\verify.ps1 -Vulkan -StrictLint` 零报错零警告通过

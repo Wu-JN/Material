@@ -1,57 +1,35 @@
-[gd_resource type="Resource" script_class="VFXTiming" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="VFXTiming" format=3 uid="uid://biv8ld0wwdlgr"]
 
 [ext_resource type="Script" uid="uid://bu7vouokesk8s" path="res://common/vfx_timing.gd" id="1_timing"]
 [ext_resource type="Script" uid="uid://bumfo5oku3mmt" path="res://common/vfx_hit_cue.gd" id="2_cue"]
 
 [sub_resource type="Resource" id="Resource_cue_chant"]
 script = ExtResource("2_cue")
-time = 0.0
-freeze_duration = 0.0
-freeze_time_scale = 0.04
-shake_intensity = 0.0
-shake_duration = 0.0
 push = 0.0
-skin = &""
 tag = &"chant"
 
 [sub_resource type="Resource" id="Resource_cue_collapse"]
 script = ExtResource("2_cue")
 time = 1.8
-freeze_duration = 0.0
-freeze_time_scale = 0.04
-shake_intensity = 0.0
-shake_duration = 0.0
 push = 0.0
-skin = &""
 tag = &"collapse"
 
 [sub_resource type="Resource" id="Resource_cue_silence"]
 script = ExtResource("2_cue")
 time = 2.2
-freeze_duration = 0.0
-freeze_time_scale = 0.04
-shake_intensity = 0.0
-shake_duration = 0.0
 push = 0.0
-skin = &""
 tag = &"silence"
 
 [sub_resource type="Resource" id="Resource_cue_impact"]
 script = ExtResource("2_cue")
 time = 2.35
-freeze_duration = 0.0
-freeze_time_scale = 0.04
-shake_intensity = 0.0
-shake_duration = 0.0
 push = 0.0
-skin = &""
 tag = &"impact"
 
 [sub_resource type="Resource" id="Resource_cue_detonate"]
 script = ExtResource("2_cue")
 time = 2.4
 freeze_duration = 0.09
-freeze_time_scale = 0.04
 shake_intensity = 11.0
 shake_duration = 0.85
 push = 3.2
@@ -61,12 +39,7 @@ tag = &"detonate"
 [sub_resource type="Resource" id="Resource_cue_dissolve"]
 script = ExtResource("2_cue")
 time = 3.8
-freeze_duration = 0.0
-freeze_time_scale = 0.04
-shake_intensity = 0.0
-shake_duration = 0.0
 push = 0.0
-skin = &""
 tag = &"dissolve"
 
 [resource]
@@ -74,6 +47,5 @@ script = ExtResource("1_timing")
 windup = 2.4
 duration = 1.4
 recovery = 1.7
-loop = false
 fps = 16
 hits = Array[ExtResource("2_cue")]([SubResource("Resource_cue_chant"), SubResource("Resource_cue_collapse"), SubResource("Resource_cue_silence"), SubResource("Resource_cue_impact"), SubResource("Resource_cue_detonate"), SubResource("Resource_cue_dissolve")])

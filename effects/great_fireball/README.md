@@ -30,17 +30,16 @@
 | `great_fireball.tscn` / `.gd` | **是** | 主世界逻辑节点（`Area2D`、`PointLight2D`、`RemoteTransform2D`、状态机、`VFXTiming` 与入池协议） |
 | `great_fireball_impact.gd` | **是** | 辅助工具类（碰撞排除、表面探测、64 向遮挡、调色板采样、确定性火星生成） |
 | `great_fireball_timing.tres` | **是** | 默认 `VFXTiming` 时序与 `VFXHitCue` 锚点资源 |
-| `great_fireball_visual.tscn` / `.gd` | **是** | 离屏纯视觉节点（`ColorLayer` + `LightLayer` 双层与 3 组 Light Twin 粒子） |
+| `great_fireball_visual.tscn` / `.gd` | **是** | 离屏纯视觉节点（`ColorLayer` + `LightLayer` 双层，锁定 `VfxSpace.Z_AIRBORNE` 与 3 组 Light Twin 粒子） |
 | `great_fireball_field.gdshaderinc` | **是** | 共享流线/爆裂 SDF 与 `noise_turbulence` 调制函数 |
 | `great_fireball.gdshader` | **是** | Color 层 Shader（Mix、`anim_time`、`color_ramp`、4×4 Bayer 抖动消散、64 向遮挡） |
 | `great_fireball_light.gdshader` | **是** | Light 层 Shader（`blend_add`、高温核心/激波亮边/命中闪光、64 向遮挡） |
 | `forging_spark.tscn` / `.gd` | **是** | 独立物理火星/水珠（`CharacterBody2D`、元素重力联动、确定性反弹） |
-| `forging_spark_visual.tscn` / `.gd` | **是** | Mix 像素拖尾 + `SparkLightOverlay` Add 高光与 `5x5` 反弹十字星芒 |
-| `demo_stage.tscn` / `.gd` | 否（仅预览） | 独立测试舞台（`StageKnightCaster`、`StageTargetDummy`、`VFXStageDirector`、`Tab` 调色板热切） |
+| `forging_spark_visual.tscn` / `.gd` | **是** | Mix 像素拖尾 + `SparkLightOverlay` Add 高光与 `5x5` 反弹十字星芒（锁定 `VfxSpace.Z_AIRBORNE`） |
 
 ## 依赖关系
 - **目录内部**：`.gd` 统一使用 `preload("./...")` 相对路径。
-- **公共依赖**：依赖 `res://common/`（`VFXPool` Autoload、`PixelVFXLayer`、`VfxPalette`、`VFXPalettes`、`VFXSeed`、`VFXTiming`、`VFXHitCue`、`pixel_vfx.gdshaderinc`、`pixel_dither.gdshader`、`pixel_light.gdshader`、`VFXStageDirector`）。`common/stage_actor/` 仅用于 `demo_stage.tscn` 预览调试。
+- **公共依赖**：依赖 `res://common/`（`VFXPool` Autoload、`VfxSpace`、`PixelVFXLayer`、`VfxPalette`、`VFXPalettes`、`VFXSeed`、`VFXTiming`、`VFXHitCue`、`pixel_vfx.gdshaderinc`、`pixel_dither.gdshader`、`pixel_light.gdshader`、`VFXStageDirector`）。预览统一在 `res://common/arena/vfx_arena.tscn` 中进行。
 
 ## 调用示例（接入 `VFXPool` 与无代码换肤）
 ```gdscript
@@ -66,11 +65,11 @@ func cast_orb(origin: Vector2, dir: Vector2, pal: VfxPalette, cast_seed: int) ->
 	return fb
 ```
 
-## 预览操作（`demo_stage.tscn`）
-- **`F5`**：启动独立测试舞台（自动预热对象池并由骑士施法者发射 1 发火焰豪火球）。
-- **`Tab`**：切换下一发待发射的调色板（默认在 `palette_fire.tres` ↔ `palette_water.tres` 间切换，右上角实时显示名称；已飞出的旧弹体保持原元素，支持火/水同屏共飞对比）。
-- **`Space` / 鼠标左键**：发射当前调色板对应的投射物。
-- **`W`**：开关稻草标靶（`Dummy: ON` ↔ `OFF`，关闭时验证无碰撞静默飞出回收）。
+## 预览操作（统一试炼场 `res://common/arena/vfx_arena.tscn`）
+- **`F5`**：启动公用试炼场，按 **`[1]`** 或点击 HUD **`[1] Fireball`** 选择豪火球。
+- **`[Space]` / 鼠标左键 / `[Space] Cast` 按钮**：发射当前元素投射物（支持多技能同屏并发）。
+- **`[Tab]` / 调色板按钮**：全局切换 `Native` → `Fire` → `Water` → `Arcane`（已飞出的旧弹体保持原元素，支持同屏对比）。
+- **`[S]` / `[R]`（或对应按钮）**：切换确定性随机种子 / 强制清理复位全场。
 
 ### 扩展后续元素（雷球、光球等）
-新建继承 `VfxPalette` 的 `.tres` 资源并配置 `color_ramp`、`light_color`、`light_energy`、`glow_intensity`、`particle_gradient` 及可选重力/湍流覆盖，直接加入 `demo_stage.tscn` 的 `test_palettes` 数组即可通过 `Tab` 键直接预览，无需修改核心特效脚本或 Shader。
+新建继承 `VfxPalette` 的 `.tres` 资源并配置 `color_ramp`、`light_color`、`light_energy`、`glow_intensity`、`particle_gradient` 及可选重力/湍流覆盖，直接加入 `common/arena/vfx_arena.gd` 的 `_palette_entries` 即可预览，无需修改核心特效脚本或 Shader。

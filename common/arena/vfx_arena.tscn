@@ -1,0 +1,158 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/arena/vfx_arena.gd" id="1_arena"]
+[ext_resource type="Script" path="res://common/vfx_stage_director.gd" id="2_director"]
+[ext_resource type="Script" path="res://common/arena/vfx_arena_backdrop.gd" id="3_backdrop"]
+[ext_resource type="Script" path="res://common/arena/vfx_arena_reticle.gd" id="4_reticle"]
+[ext_resource type="PackedScene" path="res://common/stage_actor/stage_knight_caster.tscn" id="5_knight"]
+[ext_resource type="PackedScene" path="res://common/stage_actor/stage_target_dummy.tscn" id="6_dummy"]
+[ext_resource type="PackedScene" uid="uid://buagcu3kge1ki" path="res://common/pixel_vfx_layer.tscn" id="7_vfx_layer"]
+
+[sub_resource type="Environment" id="Environment_vfx_arena"]
+background_mode = 3
+glow_enabled = true
+glow_levels/1 = 0.8
+glow_levels/2 = 0.55
+glow_levels/3 = 0.35
+glow_intensity = 0.55
+glow_strength = 0.85
+glow_bloom = 0.08
+glow_blend_mode = 0
+glow_hdr_threshold = 1.05
+
+[node name="VfxArena" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_arena")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_vfx_arena")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+
+[node name="MainCamera" type="Camera2D" parent="."]
+position = Vector2(240, 135)
+
+[node name="VFXStageDirector" type="Node" parent="." node_paths=PackedStringArray("camera", "canvas_modulate")]
+script = ExtResource("2_director")
+camera = NodePath("../MainCamera")
+canvas_modulate = NodePath("../CanvasModulate")
+deterministic_shake_seed = 1001
+
+[node name="Backdrop" type="Node2D" parent="."]
+z_index = -30
+texture_filter = 1
+script = ExtResource("3_backdrop")
+
+[node name="GroundReticle" type="Node2D" parent="."]
+z_index = -10
+texture_filter = 1
+position = Vector2(296, 218)
+script = ExtResource("4_reticle")
+
+[node name="Actors" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="StageKnightCaster" parent="Actors" instance=ExtResource("5_knight")]
+position = Vector2(76, 218)
+weapon = "staff"
+
+[node name="DummyBack" parent="Actors" instance=ExtResource("6_dummy")]
+position = Vector2(274, 178)
+seed_id = 5
+
+[node name="DummyCenter" parent="Actors" instance=ExtResource("6_dummy")]
+position = Vector2(296, 218)
+seed_id = 11
+
+[node name="DummyBackRight" parent="Actors" instance=ExtResource("6_dummy")]
+position = Vector2(342, 196)
+seed_id = 17
+facing_left = true
+
+[node name="DummyFrontRight" parent="Actors" instance=ExtResource("6_dummy")]
+position = Vector2(332, 240)
+seed_id = 23
+facing_left = true
+
+[node name="WorldRoot" type="Node2D" parent="."]
+
+[node name="PixelVFXLayer" parent="." node_paths=PackedStringArray("main_camera") instance=ExtResource("7_vfx_layer")]
+main_camera = NodePath("../MainCamera")
+
+[node name="DebugHUD" type="CanvasLayer" parent="."]
+layer = 60
+
+[node name="TopMargin" type="MarginContainer" parent="DebugHUD"]
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 476.0
+offset_bottom = 46.0
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="DebugHUD/TopMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Toolbar" type="HBoxContainer" parent="DebugHUD/TopMargin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="BtnSkill1" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "[1] Fireball"
+
+[node name="BtnSkill2" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "[2] Explosion"
+
+[node name="BtnSkill3" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "[3] Talisman"
+
+[node name="Spacer" type="Control" parent="DebugHUD/TopMargin/VBox/Toolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="BtnCast" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "[Space] Cast"
+
+[node name="BtnPalette" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "[Tab] Native"
+
+[node name="BtnSeed" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "[S] 1001"
+
+[node name="BtnReset" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "[R] Reset"
+
+[node name="StatusLabel" type="Label" parent="DebugHUD/TopMargin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.95, 0.92)
+theme_override_colors/font_shadow_color = Color(0.06, 0.05, 0.09, 0.95)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 8
+text = "LMB/Space: Cast | Active: [1] Fireball | VFX: 0 | Pool(FB/EX/TA): 4/2/2"

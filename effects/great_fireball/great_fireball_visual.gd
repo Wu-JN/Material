@@ -41,6 +41,9 @@ var _active_seed: int = 1
 
 
 func _ready() -> void:
+	z_index = VfxSpace.Z_AIRBORNE
+	($ColorLayer as Node2D).z_index = 0
+	($LightLayer as Node2D).z_index = 1
 	_body_color_mat = _duplicate_rect_material(body_color, "BodyColor")
 	_body_light_mat = _duplicate_rect_material(body_light, "BodyLight")
 

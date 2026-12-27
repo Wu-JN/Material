@@ -1,0 +1,104 @@
+[gd_resource type="Resource" script_class="VFXTiming" format=3 uid="uid://lajohwolx2pf"]
+
+[ext_resource type="Script" uid="uid://bu7vouokesk8s" path="res://common/vfx_timing.gd" id="1_timing"]
+[ext_resource type="Script" uid="uid://bumfo5oku3mmt" path="res://common/vfx_hit_cue.gd" id="2_cue"]
+
+[sub_resource type="Resource" id="Resource_cue_00"]
+script = ExtResource("2_cue")
+time = 0.05
+shake_intensity = 1.0
+shake_duration = 0.12
+push = 0.0
+tag = &"cast"
+
+[sub_resource type="Resource" id="Resource_cue_01"]
+script = ExtResource("2_cue")
+time = 0.7
+shake_intensity = 1.2
+shake_duration = 0.09
+push = 0.65
+skin = &"flash"
+tag = &"rain_hit"
+
+[sub_resource type="Resource" id="Resource_cue_02"]
+script = ExtResource("2_cue")
+time = 0.95
+shake_intensity = 1.3
+shake_duration = 0.09
+push = 0.7
+skin = &"flash"
+tag = &"rain_hit"
+
+[sub_resource type="Resource" id="Resource_cue_03"]
+script = ExtResource("2_cue")
+time = 1.2
+shake_intensity = 1.4
+shake_duration = 0.09
+push = 0.75
+skin = &"flash"
+tag = &"rain_hit"
+
+[sub_resource type="Resource" id="Resource_cue_04"]
+script = ExtResource("2_cue")
+time = 1.45
+shake_intensity = 1.4
+shake_duration = 0.09
+push = 0.8
+skin = &"flash"
+tag = &"rain_hit"
+
+[sub_resource type="Resource" id="Resource_cue_05"]
+script = ExtResource("2_cue")
+time = 1.7
+shake_intensity = 1.5
+shake_duration = 0.1
+push = 0.85
+skin = &"flash"
+tag = &"rain_hit"
+
+[sub_resource type="Resource" id="Resource_cue_06"]
+script = ExtResource("2_cue")
+time = 1.95
+shake_intensity = 1.6
+shake_duration = 0.1
+push = 0.9
+skin = &"flash"
+tag = &"rain_hit"
+
+[sub_resource type="Resource" id="Resource_cue_07"]
+script = ExtResource("2_cue")
+time = 2.2
+shake_intensity = 1.8
+shake_duration = 0.11
+push = 1.0
+skin = &"flash"
+tag = &"rain_hit"
+
+[sub_resource type="Resource" id="Resource_cue_08"]
+script = ExtResource("2_cue")
+time = 2.46
+freeze_duration = 0.042
+freeze_time_scale = 0.06
+shake_intensity = 5.5
+shake_duration = 0.28
+push = 2.6
+skin = &"holy"
+tag = &"master_slam"
+
+[sub_resource type="Resource" id="Resource_cue_09"]
+script = ExtResource("2_cue")
+time = 2.54
+freeze_duration = 0.022
+freeze_time_scale = 0.08
+shake_intensity = 4.5
+shake_duration = 0.36
+push = 3.2
+skin = &"char"
+tag = &"detonate"
+
+[resource]
+script = ExtResource("1_timing")
+windup = 0.6
+duration = 2.3
+recovery = 0.65
+hits = Array[ExtResource("2_cue")]([SubResource("Resource_cue_00"), SubResource("Resource_cue_01"), SubResource("Resource_cue_02"), SubResource("Resource_cue_03"), SubResource("Resource_cue_04"), SubResource("Resource_cue_05"), SubResource("Resource_cue_06"), SubResource("Resource_cue_07"), SubResource("Resource_cue_08"), SubResource("Resource_cue_09")])

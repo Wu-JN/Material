@@ -32,6 +32,7 @@ var _light_scale: float = 1.0
 
 
 func _ready() -> void:
+	z_index = VfxSpace.Z_AIRBORNE
 	if is_instance_valid(spark_light_overlay):
 		if spark_light_overlay.material is ShaderMaterial:
 			_light_mat = spark_light_overlay.material.duplicate() as ShaderMaterial

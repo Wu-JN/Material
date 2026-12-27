@@ -84,6 +84,12 @@ var _palette_bands: PackedColorArray = PackedColorArray()
 var _light_scale: float = 1.0
 var _speed_scale: float = 1.0
 var _flip: bool = false
+var _has_ground_target: bool = false
+var _target_pos: Vector2 = Vector2.ZERO
+var _target_dist: float = 0.0
+var _has_ground_plane: bool = false
+var _ground_y: float = 0.0
+var _impact_ground_y: float = 0.0
 
 
 func _ready() -> void:
@@ -167,6 +173,10 @@ func activate_from_pool(data: Dictionary) -> void:
 	_speed_scale = maxf(float(data["speed_scale"]), 0.0) if data.has("speed_scale") else 1.0
 	_flip = bool(data["flip"]) if data.has("flip") else false
 	_active_seed = VFXSeed.resolve_seed(data, default_seed)
+	_has_ground_target = data.has("target_pos")
+	_target_pos = data["target_pos"] as Vector2 if _has_ground_target else Vector2.ZERO
+	_has_ground_plane = data.has("ground_y") or _has_ground_target
+	_ground_y = float(data["ground_y"]) if data.has("ground_y") else (_target_pos.y if _has_ground_target else 0.0)
 	apply_palette(IMPACT_HELPER.resolve_palette_from_params(data, default_palette))
 	var passed_visual: GreatFireballVisual = data.get("visual", null) as GreatFireballVisual
 	if is_instance_valid(passed_visual):
@@ -188,6 +198,11 @@ func deactivate_to_pool() -> void:
 	_light_scale = 1.0
 	_speed_scale = 1.0
 	_flip = false
+	_has_ground_target = false
+	_has_ground_plane = false
+	_target_dist = 0.0
+	_ground_y = 0.0
+	_impact_ground_y = 0.0
 	if is_instance_valid(fire_light):
 		fire_light.enabled = false
 	set_deferred(&"monitoring", false)
@@ -234,20 +249,17 @@ func trigger_explosion(hit_target: Node) -> void:
 
 	var space_state: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
 	var exclude: Array[RID] = IMPACT_HELPER.build_exclude_rids(self, _caster)
-	var impact: Dictionary = IMPACT_HELPER.probe_impact_surface(space_state, global_position, _direction, flight_radius, exclude, hit_target)
-	_last_impact_pos = impact["position"] as Vector2
-	_last_impact_normal = impact["normal"] as Vector2
-
-	global_position = _last_impact_pos
-	rotation = 0.0
+	if hit_target == null and _has_ground_target:
+		_last_impact_pos = _target_pos; _last_impact_normal = Vector2.UP; _impact_ground_y = _ground_y
+	else:
+		var impact: Dictionary = IMPACT_HELPER.probe_impact_surface(space_state, global_position, _direction, flight_radius, exclude, hit_target)
+		_last_impact_pos = impact["position"] as Vector2; _last_impact_normal = impact["normal"] as Vector2
+		_impact_ground_y = (hit_target as Node2D).global_position.y if (_has_ground_plane and hit_target is Area2D) else _ground_y
+	global_position = _last_impact_pos; rotation = 0.0
 	if is_instance_valid(_visual):
-		_visual.global_position = global_position
-		_visual.rotation = 0.0
-		if visual_sync.remote_path != NodePath():
-			visual_sync.force_update_cache()
-		var occ: PackedFloat32Array = IMPACT_HELPER.sample_explosion_occlusion(
-			space_state, _last_impact_pos, exclude, EXPLOSION_MAX_RADIUS, OCCLUSION_RAYS
-		)
+		_visual.global_position = global_position; _visual.rotation = 0.0
+		if visual_sync.remote_path != NodePath(): visual_sync.force_update_cache()
+		var occ: PackedFloat32Array = IMPACT_HELPER.sample_explosion_occlusion(space_state, _last_impact_pos, exclude, EXPLOSION_MAX_RADIUS, OCCLUSION_RAYS, _has_ground_plane, _impact_ground_y)
 		_visual.trigger_explosion(_last_impact_normal, occ)
 
 	call_deferred(&"_spawn_forging_sparks", _activation_gen)
@@ -278,6 +290,7 @@ func _begin_launch_sequence(spawn_pos: Vector2, is_pooled_activation: bool) -> v
 	_launched = true
 
 	_origin_pos = spawn_pos
+	_target_dist = _origin_pos.distance_to(_target_pos) if _has_ground_target else 0.0
 	rotation = _direction.angle()
 	scale = Vector2.ONE
 	global_position = _origin_pos + _direction * 10.0
@@ -310,19 +323,15 @@ func _begin_launch_sequence(spawn_pos: Vector2, is_pooled_activation: bool) -> v
 
 
 func _enable_launch_light(gen: int) -> void:
-	if gen != _activation_gen or not _launched or _state != State.LAUNCHING:
-		return
+	if gen != _activation_gen or not _launched or _state != State.LAUNCHING: return
 	fire_light.color = _band_color(3)
 	fire_light.energy = base_light_energy * 0.45 * _get_palette_energy_ratio() * _light_scale
 	fire_light.texture_scale = base_light_scale * 0.55
 	fire_light.enabled = true
 
-
 func _finish_lifecycle() -> void:
-	if _is_pooled:
-		pool_finished.emit(self)
-	else:
-		queue_free()
+	if _is_pooled: pool_finished.emit(self)
+	else: queue_free()
 
 
 func _bind_visual_sync(target: GreatFireballVisual) -> void:
@@ -361,6 +370,8 @@ func _process_launching(delta: float) -> void:
 	var t: float = clampf(_elapsed / maxf(launch_duration, 0.001), 0.0, 1.0)
 	var ease_t: float = 1.0 - pow(1.0 - t, 2.0)
 	global_position += _direction * lerpf(launch_expand_speed, flight_speed, t) * delta
+	if _has_ground_target and (global_position - _origin_pos).dot(_direction) >= _target_dist:
+		trigger_explosion(null); return
 	var local_nozzle_x: float = clampf(-(global_position - _origin_pos).dot(_direction), -98.0, -10.0)
 	_launch_end_nozzle_x = local_nozzle_x
 	if _circle_shape != null:
@@ -379,6 +390,8 @@ func _process_launching(delta: float) -> void:
 func _process_flying(delta: float) -> void:
 	_elapsed += delta
 	global_position += _direction * flight_speed * delta
+	if _has_ground_target and (global_position - _origin_pos).dot(_direction) >= _target_dist:
+		trigger_explosion(null); return
 	if not _jet_retracted and is_instance_valid(_visual):
 		var retract_t: float = clampf((_elapsed - launch_duration) / maxf(detach_duration, 0.001), 0.0, 1.0)
 		var jet_pres: float = 0.0 if retract_t >= 1.0 else pow(1.0 - retract_t, 1.5) * 0.85
@@ -451,12 +464,7 @@ func _spawn_forging_sparks(gen: int) -> void:
 	if not is_instance_valid(host):
 		return
 	var target_layer: PixelVFXLayer = _vfx_layer if is_instance_valid(_vfx_layer) else get_tree().get_first_node_in_group(&"pixel_vfx_layer") as PixelVFXLayer
-	IMPACT_HELPER.spawn_forging_sparks(
-		host, _last_impact_pos, _last_impact_normal, _spark_rng, _active_seed,
-		min_forging_sparks, max_forging_sparks, forging_spark_speed_min, forging_spark_speed_max,
-		_active_palette, _light_scale, _speed_scale, _is_pooled, target_layer,
-		FORGING_SPARK_SCENE, FORGING_SPARK_VISUAL_SCENE
-	)
+	IMPACT_HELPER.spawn_forging_sparks(host, _last_impact_pos, _last_impact_normal, _spark_rng, _active_seed, min_forging_sparks, max_forging_sparks, forging_spark_speed_min, forging_spark_speed_max, _active_palette, _light_scale, _speed_scale, _is_pooled, target_layer, FORGING_SPARK_SCENE, FORGING_SPARK_VISUAL_SCENE, _has_ground_plane, _impact_ground_y)
 
 
 func _emit_cue_by_tag(cue_tag: StringName) -> void:
@@ -480,12 +488,9 @@ func _band_color(idx: int) -> Color:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if is_instance_valid(_caster) and (body == _caster or _caster.is_ancestor_of(body)):
-		return
+	if is_instance_valid(_caster) and (body == _caster or _caster.is_ancestor_of(body)): return
 	trigger_explosion(body)
 
-
 func _on_area_entered(area: Area2D) -> void:
-	if is_instance_valid(_caster) and (area == _caster or _caster.is_ancestor_of(area)):
-		return
+	if is_instance_valid(_caster) and (area == _caster or _caster.is_ancestor_of(area)): return
 	trigger_explosion(area)

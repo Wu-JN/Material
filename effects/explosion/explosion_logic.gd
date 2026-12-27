@@ -74,7 +74,11 @@ func _ready() -> void:
 	_cache_timing_boundaries()
 	apply_palette(default_palette)
 	_disable_lights_immediate()
-	if is_instance_valid(screen_fx): screen_fx.reset_immediate()
+	if is_instance_valid(singularity_light): singularity_light.scale = VfxSpace.ground_scale(1.15)
+	if is_instance_valid(blast_light): blast_light.scale = VfxSpace.ground_scale(1.38)
+	if is_instance_valid(screen_fx):
+		screen_fx.layer = VfxSpace.SCREEN_VFX_CANVAS_LAYER
+		screen_fx.reset_immediate()
 	if auto_launch and not get_meta(&"_pool_managed", false): call_deferred(&"_launch_standalone")
 
 func _exit_tree() -> void:

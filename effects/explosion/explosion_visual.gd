@@ -61,6 +61,7 @@ var _singularity_jitter: bool = false
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_apply_space_contract()
 	_circle_rects = [ground_circle_outer, ground_circle_mid, ground_circle_inner, sky_circle_lower, sky_circle_upper]
 	_all_particles = [rising_embers, suction_embers, burst_sparks, burst_sparks_light, falling_ash, aftermath_smoke]
 	for rect: ColorRect in _circle_rects:
@@ -431,6 +432,26 @@ func _set_pair_float(value: float, mat_a: ShaderMaterial, mat_b: ShaderMaterial,
 		mat_a.set_shader_parameter(param_name, value)
 	if mat_b != null:
 		mat_b.set_shader_parameter(param_name, value)
+
+func _apply_space_contract() -> void:
+	for p: String in ["ColorLayer/CraterPivot", "LightLayer/CraterLightPivot", "LightLayer/GroundMagicPivot", "LightLayer/GroundWavePivot", "LightLayer/SkyMagicLowerPivot", "LightLayer/SkyMagicUpperPivot", "LightLayer/Particles/SuctionEmbers"]:
+		(get_node(p) as Node2D).scale = VfxSpace.GROUND_SCALE
+	var z_map: Dictionary = {
+		"ColorLayer/CraterPivot": VfxSpace.Z_GROUND_DECAL,
+		"LightLayer/CraterLightPivot": VfxSpace.Z_GROUND_DECAL + 1,
+		"ColorLayer/AftermathSmoke": VfxSpace.Z_GROUND_DECAL + 2,
+		"LightLayer/GroundMagicPivot": VfxSpace.Z_GROUND_DECAL + 3,
+		"LightLayer/GroundWavePivot": VfxSpace.Z_GROUND_DECAL + 4,
+		"LightLayer/SkyMagicLowerPivot": VfxSpace.Z_AIRBORNE,
+		"LightLayer/SkyMagicUpperPivot": VfxSpace.Z_AIRBORNE + 1,
+		"ColorLayer/BlastBody": VfxSpace.Z_AIRBORNE + 2,
+		"LightLayer/BlastLightBody": VfxSpace.Z_AIRBORNE + 3,
+		"ColorLayer/Particles": VfxSpace.Z_AIRBORNE + 4,
+		"LightLayer/Particles": VfxSpace.Z_AIRBORNE + 5,
+		"LightLayer/SingularityCore": VfxSpace.Z_AIRBORNE + 6,
+	}
+	for p: String in z_map.keys():
+		(get_node(p) as CanvasItem).z_index = int(z_map[p])
 
 func _apply_params(mat: ShaderMaterial, params: Dictionary) -> void:
 	if mat == null:

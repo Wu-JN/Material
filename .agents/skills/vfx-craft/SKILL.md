@@ -21,10 +21,10 @@ description: "Godot 4.8 Forward+ GPU 像素风特效开发、三层渲染、打�
    - 新建或重构技能**必须通过 `VfxPalette`（`res://common/vfx_palette.gd`）+ `apply_palette(palette)` 驱动配色、光感、HDR 泛光与可选元素手感**（示例预设 `common/palettes/palette_fire.tres` / `palette_water.tres`），**严禁在技能 Shader 中写死 RGB 色值**；`apply_palette(null)` 须安全回退默认表现防止对象池复用串色。
    - 可通过 `VFXPalettes.to_vfx_palette()` 将 22 组内置预设快速转为 `VfxPalette`；所有 `GPUParticles2D` 强制开启 `use_fixed_seed = true` 并调用 `VFXSeed.apply_particle_seeds()`（同 `seed` / `take` 100% 复现）。
 5. **Act Timing 打击感时序**：新建 `VFXTiming`（`res://common/vfx_timing.gd`）+ `VFXHitCue`（`res://common/vfx_hit_cue.gd`）作为唯一时间真源，发射 `hit_cue_requested` 对接 `VFXStageDirector.trigger_hit_cue()`（真实挂钟防卡死顿帧 + 整数震屏）。
-6. **公共调试施法者与靶标**：在 `demo_stage.tscn` 中**直接复用**：
-   - `res://common/stage_actor/stage_knight_caster.tscn`（3D 投影骑士，11 种武器、内置 `cast_fire` / `cast_staff` / `sword_slash` / `heavy_slam` 预设、`get_cast_origin_world()`）
-   - `res://common/stage_actor/stage_target_dummy.tscn`（Layer 3 弹簧稻草靶标，支持 `apply_hit_cue()` 与 7 种元素受击染色）
-   - *移植提示*：`common/stage_actor/` 与 `demo_stage.*` 一并仅用于预览调试，导出正式游戏时剔除。
+6. **唯一 2.5D 空间标准与公用试炼场（硬性规范）**：
+   - 所有地面压扁比例、地平线基准、活动边界与 4 层深度**必须**引用 `VfxSpace`（`res://common/vfx_space.gd`）：`GROUND_Y_SCALE = 0.5`、`HORIZON_Y = 162.0`（地面纵深约 40%）、`ARENA_BOUNDS`、`Z_GROUND_DECAL = -10`、`Z_ENTITY_YSORT = 0`、`Z_AIRBORNE = 10`、`SCREEN_VFX_CANVAS_LAYER = 50`。**严禁**在技能脚本/场景中写死地面压扁比或随意堆叠 `z_index`。
+   - 所有新技能**必须**统一注册到 `res://common/arena/vfx_arena.tscn`（内置唯一 `Camera2D` / `WorldEnvironment` Glow / `CanvasModulate` / `y_sort_enabled` 木桩阵列 / 键鼠双模 HUD 工具栏）进行预览与截帧，**严禁为单个技能从零自建独立测试背景、地面与相机**。
+   - *移植提示*：`common/arena/` 与 `common/stage_actor/` 仅用于预览调试，导出正式游戏时一并剔除。
 7. **预留扩展位核对**：
    - 高频小尺寸反馈特效（受击火花/尘土/星芒）：可预留 `BAKED`（`AnimatedSprite2D` + `.res` `SpriteFrames` + `Nearest` + `offset=-pivot` + 鸭子类型入池协议）接入 `VFXPool.spawn_visual()`。
    - 双层深度包裹特效（远半环在角色后 / 近半环在角色前）：配置副 `PixelVFXLayer`（`register_as_default_pool_root = false`）并传 `params["target_parent"]`。
@@ -47,13 +47,14 @@ description: "Godot 4.8 Forward+ GPU 像素风特效开发、三层渲染、打�
 
 ### Step 1: Draft（起草）
 - 用一句话明确美术方向、配色预设（`VFXPalettes`）、总时长与关键打击锚点（`VFXTiming`）。
-- 创建 `effects/<name>/`（逻辑/视觉分离、4 步防拉丝激活、标准 `VFXPool` `params` 契约、复用 `StageKnightCaster` + `StageTargetDummy` 的 `demo_stage.tscn`）。
+- 创建 `effects/<name>/`（只放生产资产与 `README.md`：逻辑/视觉分离、引用 `VfxSpace` 常数与 4 层深度、4 步防拉丝激活、标准 `VFXPool` `params` 契约），并将新技能注册到 `res://common/arena/vfx_arena.tscn`（`vfx_arena.gd`）与对应无参 `demo_cast_<name>()` 截帧入口。
 
 ### Step 2: Render（Vulkan 联系表截帧）
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\render_sheet.ps1 `
-  -Scene res://effects/<name>/demo_stage.tscn `
-  -Out records/<name>/contact.png `
+  -Scene res://common/arena/vfx_arena.tscn `
+  -TriggerFrame 2 -TriggerMethod demo_cast_<name> `
+  -Out records/arena/<name>.png `
   -Duration 2.0 -Frames 12 -Zoom 2
 ```
 需要检查 1x 像素细节时追加 `-Crop x,y,w,h` 与 `-Zoom 4`；需要触发特定演示动作时使用 `-TriggerFrame` 与 `-TriggerMethod`。

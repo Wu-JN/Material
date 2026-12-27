@@ -2,7 +2,7 @@ class_name KnightRigSolver
 extends RefCounted
 
 ## 3D 投影骑士骨架解算器（移植自 pixelfx rig.gd / poses.gd）
-## 仅用于 common/stage_actor/ 公共特效调试舞台施法者，正式游戏导出时可随 demo_stage 一并剔除。
+## 仅用于 common/stage_actor/ 公共特效调试舞台施法者，正式游戏导出时随 common/arena/ 一并剔除。
 ## 坐标系约定：
 ## - 外部 Pose 字典使用屏幕语义（x 右、y 负为上，脚底 (0, 0)）
 ## - 内部解算空间使用右手 3D（x 右、y 上、z 朝向观众）

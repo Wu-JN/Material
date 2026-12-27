@@ -4,8 +4,8 @@ extends SceneTree
 ## 注意：必须在真实渲染模式下运行（禁止 --headless），推荐通过 tools/render_sheet.ps1 调用。
 ## 示例：
 ##   godot --path . --fixed-fps 30 --script res://tools/capture_contact_sheet.gd -- \
-##     --scene res://effects/great_fireball/demo_stage.tscn --out records/great_fireball/contact.png \
-##     --duration 2.0 --frames 12 --zoom 2
+##     --scene res://common/arena/vfx_arena.tscn --trigger-frame 2 --trigger-method demo_cast_fireball \
+##     --out records/arena/fireball.png --duration 1.6 --frames 8 --zoom 2
 
 const FONT_3X5: Dictionary = {
 	"0": ["111", "101", "101", "101", "111"],

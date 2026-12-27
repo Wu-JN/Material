@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="VfxPalette" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="VfxPalette" format=3 uid="uid://c8popron2dvvd"]
 
-[ext_resource type="Script" path="res://common/vfx_palette.gd" id="1_palette"]
+[ext_resource type="Script" uid="uid://dwbi8qovt2ady" path="res://common/vfx_palette.gd" id="1_palette"]
 
 [sub_resource type="Gradient" id="Gradient_water_ramp"]
 interpolation_mode = 1

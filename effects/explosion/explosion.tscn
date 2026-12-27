@@ -52,7 +52,7 @@ shape = SubResource("CircleShape2D_blast")
 [node name="SingularityLight" type="PointLight2D" parent="."]
 texture_filter = 1
 position = Vector2(0, -10)
-scale = Vector2(1.15, 0.75)
+scale = Vector2(1.15, 0.575)
 enabled = false
 color = Color(1, 1, 1, 1)
 energy = 0.0
@@ -62,7 +62,7 @@ texture_scale = 1.5
 [node name="BlastLight" type="PointLight2D" parent="."]
 texture_filter = 1
 position = Vector2(0, -10)
-scale = Vector2(1.38, 0.72)
+scale = Vector2(1.38, 0.69)
 enabled = false
 color = Color(1, 1, 1, 1)
 energy = 0.0

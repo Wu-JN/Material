@@ -40,10 +40,15 @@ static func sample_explosion_occlusion(
 	center: Vector2,
 	exclude: Array[RID],
 	max_radius: float,
-	ray_count: int
+	ray_count: int,
+	has_ground_plane: bool = false,
+	ground_y: float = 0.0
 ) -> PackedFloat32Array:
 	var dists: PackedFloat32Array = PackedFloat32Array()
 	dists.resize(ray_count)
+	var safe_max: float = maxf(max_radius, 0.001)
+	var ground_s: float = VfxSpace.GROUND_Y_SCALE
+	var h_above: float = maxf(0.0, ground_y - center.y)
 	for i in range(ray_count):
 		var angle: float = -PI + (float(i) + 0.5) / float(ray_count) * TAU
 		var ray_dir: Vector2 = Vector2.from_angle(angle)
@@ -54,11 +59,15 @@ static func sample_explosion_occlusion(
 			exclude
 		)
 		var hit: Dictionary = space_state.intersect_ray(query)
+		var dist_norm: float = 1.0
 		if not hit.is_empty():
 			var d: float = center.distance_to(hit["position"] as Vector2) + 1.5
-			dists[i] = clampf(d / maxf(max_radius, 0.001), 0.0, 1.0)
-		else:
-			dists[i] = 1.0
+			dist_norm = clampf(d / safe_max, 0.0, 1.0)
+		if has_ground_plane and ray_dir.y > 0.001:
+			var ell_norm: float = ground_s / sqrt(maxf(ground_s * ground_s * ray_dir.x * ray_dir.x + ray_dir.y * ray_dir.y, 0.0001))
+			var ground_norm: float = clampf(ell_norm + (h_above / safe_max) * ray_dir.y, 0.08, 1.0)
+			dist_norm = minf(dist_norm, ground_norm)
+		dists[i] = dist_norm
 	return dists
 
 
@@ -114,7 +123,8 @@ static func spawn_forging_sparks(
 	host: Node, impact_pos: Vector2, impact_normal: Vector2, rng: RandomNumberGenerator,
 	base_seed: int, min_count: int, max_count: int, speed_min: float, speed_max: float,
 	palette: VfxPalette, light_scale: float, speed_scale: float, is_pooled: bool,
-	vfx_layer: PixelVFXLayer, spark_scene: PackedScene, spark_visual_scene: PackedScene
+	vfx_layer: PixelVFXLayer, spark_scene: PackedScene, spark_visual_scene: PackedScene,
+	has_ground_plane: bool = false, base_ground_y: float = 0.0
 ) -> void:
 	if not is_instance_valid(host) or spark_scene == null or spark_visual_scene == null:
 		return
@@ -136,29 +146,22 @@ static func spawn_forging_sparks(
 		var speed: float = rng.randf_range(speed_min, speed_max)
 		var life: float = rng.randf_range(0.85, 1.35)
 		var child_seed: int = VFXSeed.derive(base_seed, StringName("spark_%d" % i))
+		var spark_gy: float = base_ground_y + rng.randf_range(-8.0, 14.0) * VfxSpace.GROUND_Y_SCALE
 
 		if is_pooled:
-			VFXPool.spawn_paired(
-				spark_scene,
-				spark_visual_scene,
-				spawn_pos,
-				dir,
-				{
-					"velocity": dir * speed,
-					"lifetime": life,
-					"vfx_layer": vfx_layer,
-					"palette": palette,
-					"seed": child_seed,
-					"light_scale": light_scale,
-					"speed_scale": speed_scale,
-				}
-			)
+			var spark_data: Dictionary = {
+				"velocity": dir * speed, "lifetime": life, "vfx_layer": vfx_layer,
+				"palette": palette, "seed": child_seed, "light_scale": light_scale, "speed_scale": speed_scale,
+			}
+			if has_ground_plane:
+				spark_data["ground_y"] = spark_gy
+			VFXPool.spawn_paired(spark_scene, spark_visual_scene, spawn_pos, dir, spark_data)
 		else:
 			var spark: ForgingSpark = spark_scene.instantiate() as ForgingSpark
 			host.add_child(spark)
 			spark.global_position = spawn_pos
 			spark.apply_palette(palette)
-			spark.launch(dir * speed, vfx_layer, life, child_seed, light_scale, speed_scale)
+			spark.launch(dir * speed, vfx_layer, life, child_seed, light_scale, speed_scale, has_ground_plane, spark_gy)
 
 
 static func _wrap_ramp_as_palette(ramp: PackedColorArray, fallback: VfxPalette) -> VfxPalette:
