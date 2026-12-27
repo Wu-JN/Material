@@ -6,6 +6,8 @@
 ## [Unreleased]
 
 ### Added
+- 新增垂直切片 `effects/spirit_chains/`（锁天灵链伪 2.5D 四阶段 GPU 像素演出，总时长 `3.15s`）：5 份零外部贴图 Mix/Add 程序化 Shader（O/I 交替像素锁链、零 `atan()` 无缝空间涟漪与 8 向星芒、像素枪尖）、`SpiritChainsLayout` 确定性 3 地缚 + 4 天锁错峰 X 交错布局、`ChainUnit` 17 点衰减弦振与前后层级包裹、沿链 `emit_particle()` 重力断链碎块与 `twin_of` 火星、2 真实帧冲击帧与 `[R]` 全量清空复位、全链路 `VfxPalette` 换肤（玄金/寒冰），全部脚本 ≤250 行并注册至 `vfx_arena.tscn` `[5] Chains`。
+- 新增垂直切片 `effects/flying_swords/`（六柄飞剑 2.5D GPU 像素特效，主体 `3.40s` + 收束回池 `0.15s`）：7 份零外部贴图 Mix/Add 程序化 Shader、10 态 `FlyingSwordUnit`（规则 34px 圆弧扇形、多种子 Fisher-Yates 随机出剑序与攻击/悬停/归位贝塞尔弧线、竖直 `-90°` 悬停、`RETURN_AIM` 偏转停顿过渡、12 点解析采样拖尾、2.5D 地面阴影）、8 组锁种子孪生粒子、第 6 剑重顿帧与白闪折射冲击环、全链路 `VfxPalette` 换肤，并注册至 `vfx_arena.tscn` `[4] Swords`。
 - 新增垂直切片 `effects/talisman_array/`（镇妖符阵伪 2.5D 四阶段 GPU 像素演出，总时长 `3.55s`）：逻辑/三层视觉/后处理分离、11 份程序化 Shader、`MultiMesh` 驱动 68 道雨符 + 1 道巨型主镇符 + 69 处地面微涟漪（遵循 `VfxSpace` 椭圆压扁与 Y-Sort 分层）、精简空中 `1×12` 灵气细线（`RainStreaksLight` 28 粒子）、全链路 `VfxPalette` 换肤（道符金红/寒冰水系自动适配）、`VFXSeed` 确定性与 `VFXTiming` 10 锚点打击时序，并接入公用试炼场 `vfx_arena.tscn`。
 - 新增全局 2.5D 空间标准常数类 `VfxSpace`（`common/vfx_space.gd`）：锁定 `GROUND_Y_SCALE = 0.5`、`HORIZON_Y = 162.0`（天空 60% / 地面 40%）、`ARENA_BOUNDS = Rect2(36, 174, 408, 84)` 与标准 4 层深度（`Z_GROUND_DECAL = -10` / `Z_ENTITY_YSORT = 0` / `Z_AIRBORNE = 10` / `SCREEN_VFX_CANVAS_LAYER = 50`），并提供椭圆转换与边界钳制辅助函数。
 - 新增全项目唯一公用 2.5D 试炼场 `common/arena/`（`vfx_arena.tscn` / `vfx_arena.gd` / `vfx_arena_backdrop.gd` / `vfx_arena_reticle.gd`）：固定 40% 地面纵深与 2.5D 透视参考线、4 靶 `y_sort_enabled` 木桩阵列、唯一 `Camera2D` / `WorldEnvironment` Glow / `CanvasModulate`、多技能同屏并发（含 `reset_environment_requested` 活跃计数保护），以及与 `[1/2/3]`/`[Space]`/`[Tab]`/`[S]`/`[R]` 完全等价的可点击 HUD 按钮工具栏。

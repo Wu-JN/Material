@@ -1,0 +1,103 @@
+[gd_resource type="Resource" script_class="VFXTiming" format=3]
+
+[ext_resource type="Script" uid="uid://bu7vouokesk8s" path="res://common/vfx_timing.gd" id="1_timing"]
+[ext_resource type="Script" uid="uid://bumfo5oku3mmt" path="res://common/vfx_hit_cue.gd" id="2_cue"]
+
+[sub_resource type="Resource" id="Resource_cue_0"]
+script = ExtResource("2_cue")
+time = 0.0
+freeze_duration = 0.0
+freeze_time_scale = 0.04
+shake_intensity = 0.6
+shake_duration = 0.12
+push = 0.0
+tag = &"cast"
+
+[sub_resource type="Resource" id="Resource_cue_1"]
+script = ExtResource("2_cue")
+time = 0.56
+freeze_duration = 0.0
+freeze_time_scale = 0.04
+shake_intensity = 1.6
+shake_duration = 0.1
+push = 0.5
+tag = &"bind_ground"
+
+[sub_resource type="Resource" id="Resource_cue_2"]
+script = ExtResource("2_cue")
+time = 0.68
+freeze_duration = 0.0
+freeze_time_scale = 0.04
+shake_intensity = 1.8
+shake_duration = 0.1
+push = 0.6
+tag = &"bind_ground"
+
+[sub_resource type="Resource" id="Resource_cue_3"]
+script = ExtResource("2_cue")
+time = 0.78
+freeze_duration = 0.0
+freeze_time_scale = 0.08
+shake_intensity = 2.4
+shake_duration = 0.12
+push = 0.8
+tag = &"pierce_sky"
+
+[sub_resource type="Resource" id="Resource_cue_4"]
+script = ExtResource("2_cue")
+time = 0.86
+freeze_duration = 0.0
+freeze_time_scale = 0.08
+shake_intensity = 2.6
+shake_duration = 0.12
+push = 0.8
+tag = &"pierce_sky"
+
+[sub_resource type="Resource" id="Resource_cue_5"]
+script = ExtResource("2_cue")
+time = 0.94
+freeze_duration = 0.0
+freeze_time_scale = 0.08
+shake_intensity = 2.8
+shake_duration = 0.12
+push = 0.9
+tag = &"pierce_sky"
+
+[sub_resource type="Resource" id="Resource_cue_6"]
+script = ExtResource("2_cue")
+time = 1.02
+freeze_duration = 0.0
+freeze_time_scale = 0.06
+shake_intensity = 3.8
+shake_duration = 0.2
+push = 1.1
+tag = &"lock_complete"
+
+[sub_resource type="Resource" id="Resource_cue_7"]
+script = ExtResource("2_cue")
+time = 1.75
+freeze_duration = 0.0
+freeze_time_scale = 0.04
+shake_intensity = 1.8
+shake_duration = 0.3
+push = 0.3
+tag = &"overload"
+
+[sub_resource type="Resource" id="Resource_cue_8"]
+script = ExtResource("2_cue")
+time = 2.1
+freeze_duration = 0.018
+freeze_time_scale = 0.06
+shake_intensity = 8.5
+shake_duration = 0.45
+push = 3.0
+tag = &"shatter"
+
+[resource]
+script = ExtResource("1_timing")
+windup = 0.45
+duration = 1.65
+recovery = 1.05
+fps = 30
+loop = false
+hits = Array[ExtResource("2_cue")]([SubResource("Resource_cue_0"), SubResource("Resource_cue_1"), SubResource("Resource_cue_2"), SubResource("Resource_cue_3"), SubResource("Resource_cue_4"), SubResource("Resource_cue_5"), SubResource("Resource_cue_6"), SubResource("Resource_cue_7"), SubResource("Resource_cue_8")])

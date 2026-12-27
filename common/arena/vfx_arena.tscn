@@ -98,25 +98,37 @@ theme_override_constants/separation = 2
 [node name="Toolbar" type="HBoxContainer" parent="DebugHUD/TopMargin/VBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 
 [node name="BtnSkill1" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
-text = "[1] Fireball"
+text = "[1]Fire"
 
 [node name="BtnSkill2" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
-text = "[2] Explosion"
+text = "[2]Expl"
 
 [node name="BtnSkill3" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
-text = "[3] Talisman"
+text = "[3]Tali"
+
+[node name="BtnSkill4" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "[4]Swrd"
+
+[node name="BtnSkill5" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "[5]Chain"
 
 [node name="Spacer" type="Control" parent="DebugHUD/TopMargin/VBox/Toolbar"]
 layout_mode = 2
@@ -127,25 +139,25 @@ mouse_filter = 2
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
-text = "[Space] Cast"
+text = "[Spc]Cast"
 
 [node name="BtnPalette" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
-text = "[Tab] Native"
+text = "[Tab]Native"
 
 [node name="BtnSeed" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
-text = "[S] 1001"
+text = "[S]1001"
 
 [node name="BtnReset" type="Button" parent="DebugHUD/TopMargin/VBox/Toolbar"]
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
-text = "[R] Reset"
+text = "[R]Rst"
 
 [node name="StatusLabel" type="Label" parent="DebugHUD/TopMargin/VBox"]
 layout_mode = 2
@@ -155,4 +167,4 @@ theme_override_colors/font_shadow_color = Color(0.06, 0.05, 0.09, 0.95)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 8
-text = "LMB/Space: Cast | Active: [1] Fireball | VFX: 0 | Pool(FB/EX/TA): 4/2/2"
+text = "LMB/Space: Cast | Active: [1] Fireball | VFX: 0 | Pool(FB/EX/TA/FS/SC): 4/2/2/2/2"

@@ -5,7 +5,7 @@
 ## 1. 当前阶段与环境基线
 
 - **最后更新**：`2026-12-27`
-- **当前阶段**：已完成 `VfxSpace` + 唯一公用试炼场 `common/arena/vfx_arena.tscn` 重构，并新增与调优 `effects/talisman_array/`（68 雨符 + 1 主镇符 + 69 地面微涟漪，空中黄色细线精简至 28 道）。
+- **当前阶段**：已完成垂直切片 `effects/spirit_chains/` 开发与 3 轮视觉打磨（锁天灵链：3 地缚 + 4 天锁错峰 X 交错穿刺、O/I 交替像素锁链与零 `atan()` 无缝涟漪、8 向星芒与沿链崩碎爆裂，已接入 `vfx_arena.tscn` `[5] Chains`）。
 - **验证环境**：
   - Godot：`D:\Antigrivaty\Godot_v4.8\Godot_v4.8-stable_win64_console.exe`（`v4.8.stable` Forward+；`verify.ps1` 默认仍为 `E:\...`，调用时传 `-GodotPath`）
   - 渲染后端：Vulkan 1.4 Forward+（AMD Radeon RX 6650 XT）
@@ -14,9 +14,9 @@
 
 ## 2. 已完成项 `[x]`
 
+- [x] 新增并调优垂直切片 `effects/spirit_chains/`（锁天灵链：`3.15s` 四阶段 GPU 像素演出、5 份零外部贴图 Mix/Add 程序化 Shader、7 条 `ChainUnit` 衰减弦振与前后囚笼层级、零 `atan()` 无缝涟漪与 8 向星芒、沿链重力断链碎块与 `twin_of` 火星、全脚本 ≤250 行，接入 `vfx_arena.tscn` `[5] Chains`）。
+- [x] 新增并调优垂直切片 `effects/flying_swords/`（六柄飞剑：`3.40s` 主体 + `0.15s` 收束、7 份零外部贴图 Mix/Add 程序化 Shader、10 态 `FlyingSwordUnit` 确定性状态机、规则 34px 圆弧扇形、多种子 Fisher-Yates 随机贝塞尔弧线、竖直 `-90°` 悬停、`RETURN_AIM` 偏转停顿归位、第 6 剑终结顿帧/折射冲击环，接入 `vfx_arena.tscn` `[4] Swords`）。
 - [x] 新增并调优垂直切片 `effects/talisman_array/`（镇妖符阵：四阶段 2.5D GPU 像素演出、68 雨符 + 1 主镇符 + 69 地面微涟漪 `MultiMesh`、`RainStreaksLight` 精简至 28 道 `1×12` 灵气细线、接入 `VfxSpace` / `VFXTiming` / `VFXSeed` / `VfxPalette` 与公用试炼场 `vfx_arena.tscn`）。
-- [x] 建立全局 2.5D 空间标准 `VfxSpace`（`GROUND_Y_SCALE=0.5`、`HORIZON_Y=162` 地面占 40%、`ARENA_BOUNDS`、4 层深度）与唯一公用试炼场 `common/arena/vfx_arena.tscn`（含可点击键鼠双模工具栏、多技能并发、无底边硬地面），最小侵入对齐 `great_fireball`（含 2.5D 落点 `target_pos` 与虚拟地面火星弹跳）、`explosion`、`talisman_array`，彻底移除 3 组旧 `demo_stage.*` 并同步全部文档。
-- [x] 阶段 3 — 重构 `effects/great_fireball/` 并偿还技术债：拆出 `great_fireball_impact.gd`（单脚本全 ≤500 行）、接入 `VFXTiming`/`VFXSeed`/`VfxPalette` 与 `Color`/`Soft`/`Light` 分层（零硬编码 RGB、禁裸 `TIME`）。
 
 ## 3. 当前待办 `[ ]`
 

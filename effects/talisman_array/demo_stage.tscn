@@ -1,0 +1,63 @@
+[gd_scene format=3 uid="uid://cnhln50lv3ktb"]
+
+[ext_resource type="PackedScene" path="res://common/stage_actor/stage_knight_caster.tscn" id="2_caster"]
+[ext_resource type="PackedScene" path="res://common/stage_actor/stage_target_dummy.tscn" id="3_dummy"]
+[ext_resource type="PackedScene" uid="uid://buagcu3kge1ki" path="res://common/pixel_vfx_layer.tscn" id="4_vfx_layer"]
+[ext_resource type="Script" uid="uid://cakwsmep00wym" path="res://common/vfx_stage_director.gd" id="5_director"]
+
+[sub_resource type="Environment" id="Env_demo"]
+background_mode = 3
+glow_enabled = true
+glow_intensity = 0.55
+glow_bloom = 0.18
+glow_hdr_threshold = 1.05
+
+[node name="TalismanArrayDemoStage" type="Node2D" unique_id=1613798239]
+texture_filter = 1
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1686984400]
+environment = SubResource("Env_demo")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="." unique_id=1886046433]
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=510727503]
+position = Vector2(240, 135)
+
+[node name="StageKnightCaster" parent="." unique_id=371170275 instance=ExtResource("2_caster")]
+position = Vector2(84, 194)
+weapon = "staff"
+
+[node name="DummyLeft" parent="." unique_id=777059389 instance=ExtResource("3_dummy")]
+position = Vector2(244, 176)
+
+[node name="DummyCenter" parent="." unique_id=673421827 instance=ExtResource("3_dummy")]
+position = Vector2(292, 194)
+seed_id = 11
+
+[node name="DummyRight" parent="." unique_id=75255817 instance=ExtResource("3_dummy")]
+position = Vector2(340, 176)
+seed_id = 17
+
+[node name="PixelVFXLayer" parent="." unique_id=362657988 node_paths=PackedStringArray("main_camera") instance=ExtResource("4_vfx_layer")]
+main_camera = NodePath("../Camera2D")
+
+[node name="VFXStageDirector" type="Node" parent="." unique_id=700887453 node_paths=PackedStringArray("camera", "canvas_modulate")]
+script = ExtResource("5_director")
+camera = NodePath("../Camera2D")
+canvas_modulate = NodePath("../CanvasModulate")
+deterministic_shake_seed = 42
+
+[node name="HUDLayer" type="CanvasLayer" parent="." unique_id=19234266]
+layer = 10
+
+[node name="InfoLabel" type="Label" parent="HUDLayer" unique_id=124512790]
+offset_left = 8.0
+offset_top = 6.0
+offset_right = 472.0
+offset_bottom = 38.0
+theme_override_colors/font_color = Color(0.95, 0.92, 0.84, 0.92)
+theme_override_colors/font_shadow_color = Color(0.05, 0.04, 0.08, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 9
+text = "Talisman Array"

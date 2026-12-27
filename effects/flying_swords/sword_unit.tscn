@@ -1,0 +1,173 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://effects/flying_swords/sword_unit.gd" id="1_script"]
+[ext_resource type="Shader" path="res://effects/flying_swords/sword_shadow.gdshader" id="2_shadow_sh"]
+[ext_resource type="Shader" path="res://effects/flying_swords/sword_trail.gdshader" id="3_trail_sh"]
+[ext_resource type="Shader" path="res://effects/flying_swords/sword_trail_light.gdshader" id="4_trail_l_sh"]
+[ext_resource type="Shader" path="res://effects/flying_swords/flying_sword.gdshader" id="5_sword_sh"]
+[ext_resource type="Shader" path="res://effects/flying_swords/flying_sword_light.gdshader" id="6_sword_l_sh"]
+[ext_resource type="Shader" path="res://effects/flying_swords/sword_overlay_light.gdshader" id="7_overlay_sh"]
+
+[sub_resource type="Gradient" id="Gradient_white"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradTex_1x1"]
+gradient = SubResource("Gradient_white")
+width = 1
+height = 1
+
+[sub_resource type="ShaderMaterial" id="Mat_shadow"]
+shader = ExtResource("2_shadow_sh")
+shader_parameter/ramp_steps = 6
+shader_parameter/dissolve = 1.0
+shader_parameter/shadow_alpha = 0.56
+shader_parameter/anim_time = 0.0
+
+[sub_resource type="ShaderMaterial" id="Mat_trail_mix"]
+shader = ExtResource("3_trail_sh")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/trail_fade = 0.0
+shader_parameter/seed_offset = 0.0
+shader_parameter/noise_turbulence = 0.3
+shader_parameter/hdr_scale = 1.0
+
+[sub_resource type="ShaderMaterial" id="Mat_trail_add"]
+shader = ExtResource("4_trail_l_sh")
+shader_parameter/ramp_steps = 6
+shader_parameter/light_color = Color(0.42, 0.92, 0.86, 1)
+shader_parameter/light_strength = 0.7
+shader_parameter/glow_intensity = 1.65
+shader_parameter/anim_time = 0.0
+shader_parameter/trail_fade = 0.0
+shader_parameter/seed_offset = 0.0
+
+[sub_resource type="ShaderMaterial" id="Mat_sword_mix"]
+shader = ExtResource("5_sword_sh")
+shader_parameter/ramp_steps = 6
+shader_parameter/anim_time = 0.0
+shader_parameter/dissolve = 1.0
+shader_parameter/charge_flash = 0.0
+shader_parameter/seed_offset = 0.0
+shader_parameter/noise_turbulence = 0.3
+shader_parameter/hdr_scale = 1.0
+
+[sub_resource type="ShaderMaterial" id="Mat_sword_light"]
+shader = ExtResource("6_sword_l_sh")
+shader_parameter/ramp_steps = 6
+shader_parameter/light_color = Color(0.42, 0.92, 0.86, 1)
+shader_parameter/light_strength = 0.65
+shader_parameter/glow_intensity = 1.65
+shader_parameter/anim_time = 0.0
+shader_parameter/dissolve = 1.0
+shader_parameter/charge_flash = 0.0
+shader_parameter/seed_offset = 0.0
+
+[sub_resource type="ShaderMaterial" id="Mat_beam"]
+shader = ExtResource("7_overlay_sh")
+shader_parameter/ramp_steps = 6
+shader_parameter/light_color = Color(0.42, 0.92, 0.86, 1)
+shader_parameter/light_strength = 0.9
+shader_parameter/glow_intensity = 1.65
+shader_parameter/anim_time = 0.0
+shader_parameter/progress = 0.0
+shader_parameter/fx_mode = 0
+shader_parameter/seed_offset = 0.0
+
+[sub_resource type="ShaderMaterial" id="Mat_glint"]
+shader = ExtResource("7_overlay_sh")
+shader_parameter/ramp_steps = 6
+shader_parameter/light_color = Color(0.42, 0.92, 0.86, 1)
+shader_parameter/light_strength = 0.95
+shader_parameter/glow_intensity = 1.65
+shader_parameter/anim_time = 0.0
+shader_parameter/progress = 0.0
+shader_parameter/fx_mode = 1
+shader_parameter/seed_offset = 0.0
+
+[node name="SwordUnit" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_script")
+
+[node name="ShadowPivot" type="Node2D" parent="."]
+visible = false
+z_index = -10
+
+[node name="ShadowRect" type="ColorRect" parent="ShadowPivot"]
+texture_filter = 1
+material = SubResource("Mat_shadow")
+offset_left = -9.0
+offset_top = -9.0
+offset_right = 9.0
+offset_bottom = 9.0
+mouse_filter = 2
+
+[node name="TrailMix" type="Line2D" parent="."]
+visible = false
+texture_filter = 1
+z_index = 10
+material = SubResource("Mat_trail_mix")
+width = 6.0
+texture = SubResource("GradTex_1x1")
+texture_mode = 2
+joint_mode = 0
+begin_cap_mode = 0
+end_cap_mode = 0
+
+[node name="TrailAdd" type="Line2D" parent="."]
+visible = false
+texture_filter = 1
+z_index = 12
+material = SubResource("Mat_trail_add")
+width = 2.5
+texture = SubResource("GradTex_1x1")
+texture_mode = 2
+joint_mode = 0
+begin_cap_mode = 0
+end_cap_mode = 0
+
+[node name="BodyPivot" type="Node2D" parent="."]
+visible = false
+
+[node name="SwordMix" type="ColorRect" parent="BodyPivot"]
+texture_filter = 1
+z_index = 11
+material = SubResource("Mat_sword_mix")
+offset_left = -16.0
+offset_top = -6.0
+offset_right = 16.0
+offset_bottom = 6.0
+mouse_filter = 2
+
+[node name="SwordLight" type="ColorRect" parent="BodyPivot"]
+texture_filter = 1
+z_index = 13
+material = SubResource("Mat_sword_light")
+offset_left = -16.0
+offset_top = -6.0
+offset_right = 16.0
+offset_bottom = 6.0
+mouse_filter = 2
+
+[node name="DeployBeam" type="ColorRect" parent="."]
+visible = false
+texture_filter = 1
+z_index = 13
+material = SubResource("Mat_beam")
+offset_left = -5.0
+offset_top = -26.0
+offset_right = 5.0
+offset_bottom = 26.0
+mouse_filter = 2
+
+[node name="GlintRect" type="ColorRect" parent="."]
+visible = false
+texture_filter = 1
+z_index = 14
+material = SubResource("Mat_glint")
+offset_left = -11.0
+offset_top = -11.0
+offset_right = 11.0
+offset_bottom = 11.0
+mouse_filter = 2

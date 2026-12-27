@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://effects/flying_swords/flying_swords_logic.gd" id="1_logic"]
+[ext_resource type="PackedScene" path="res://common/screen_vfx_layer.tscn" id="2_screen_vfx"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_hit"]
+resource_local_to_scene = true
+radius = 42.0
+
+[sub_resource type="Gradient" id="Gradient_radial_light"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_radial_light"]
+gradient = SubResource("Gradient_radial_light")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0.0)
+
+[node name="FlyingSwordsLogic" type="Node2D"]
+script = ExtResource("1_logic")
+
+[node name="HitArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 4
+monitoring = false
+monitorable = false
+
+[node name="HitShape" type="CollisionShape2D" parent="HitArea"]
+position = Vector2(0, -22)
+shape = SubResource("CircleShape2D_hit")
+
+[node name="CasterAuraLight" type="PointLight2D" parent="."]
+enabled = false
+scale = Vector2(1, 0.5)
+texture = SubResource("GradientTexture2D_radial_light")
+
+[node name="ImpactLight" type="PointLight2D" parent="."]
+enabled = false
+scale = Vector2(1, 0.5)
+texture = SubResource("GradientTexture2D_radial_light")
+
+[node name="ScreenVFXLayer" parent="." instance=ExtResource("2_screen_vfx")]
+layer = 50
+visible = false

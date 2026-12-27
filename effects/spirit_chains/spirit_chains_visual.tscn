@@ -1,0 +1,516 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://effects/spirit_chains/spirit_chains_visual.gd" id="1_script"]
+[ext_resource type="Shader" path="res://effects/spirit_chains/space_ripple.gdshader" id="2_rip_sh"]
+[ext_resource type="Shader" path="res://effects/spirit_chains/space_ripple_light.gdshader" id="3_rip_l_sh"]
+[ext_resource type="PackedScene" path="res://effects/spirit_chains/chain_unit.tscn" id="4_chain_unit"]
+[ext_resource type="Shader" path="res://common/pixel_dither.gdshader" id="5_pdither_sh"]
+[ext_resource type="Shader" path="res://common/pixel_light.gdshader" id="6_plight_sh"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rip_ground_c"]
+shader = ExtResource("2_rip_sh")
+shader_parameter/canvas_size = Vector2(64, 48)
+shader_parameter/ellipse_radii = Vector2(26, 13)
+shader_parameter/is_impact_ring = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rip_ground_l"]
+shader = ExtResource("3_rip_l_sh")
+shader_parameter/canvas_size = Vector2(64, 48)
+shader_parameter/ellipse_radii = Vector2(26, 13)
+shader_parameter/is_impact_ring = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rip_imp_c"]
+shader = ExtResource("2_rip_sh")
+shader_parameter/canvas_size = Vector2(40, 28)
+shader_parameter/ellipse_radii = Vector2(18, 9)
+shader_parameter/is_impact_ring = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rip_imp_l"]
+shader = ExtResource("3_rip_l_sh")
+shader_parameter/canvas_size = Vector2(40, 28)
+shader_parameter/ellipse_radii = Vector2(18, 9)
+shader_parameter/is_impact_ring = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rip_sky_c"]
+shader = ExtResource("2_rip_sh")
+shader_parameter/canvas_size = Vector2(40, 56)
+shader_parameter/ellipse_radii = Vector2(11, 21)
+shader_parameter/is_impact_ring = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rip_sky_l"]
+shader = ExtResource("3_rip_l_sh")
+shader_parameter/canvas_size = Vector2(40, 56)
+shader_parameter/ellipse_radii = Vector2(11, 21)
+shader_parameter/is_impact_ring = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dust"]
+shader = ExtResource("5_pdither_sh")
+shader_parameter/alpha_scale = 0.72
+shader_parameter/translucent = true
+shader_parameter/hdr_scale = 1.0
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_dust"]
+particle_flag_disable_z = true
+emission_shape = 3
+emission_box_extents = Vector3(58, 12, 0)
+direction = Vector3(0, -1, 0)
+spread = 65.0
+initial_velocity_min = 6.0
+initial_velocity_max = 18.0
+gravity = Vector3(0, -12, 0)
+scale_min = 1.0
+scale_max = 2.0
+
+[sub_resource type="Gradient" id="Gradient_solid_white"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_2x2"]
+gradient = SubResource("Gradient_solid_white")
+width = 2
+height = 2
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_3x2"]
+gradient = SubResource("Gradient_solid_white")
+width = 3
+height = 2
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_spark_mix"]
+shader = ExtResource("5_pdither_sh")
+shader_parameter/alpha_scale = 1.0
+shader_parameter/translucent = false
+shader_parameter/hdr_scale = 1.0
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_impact_spark"]
+particle_flag_disable_z = true
+gravity = Vector3(0, 260, 0)
+damping_min = 35.0
+damping_max = 75.0
+scale_min = 0.5
+scale_max = 1.0
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_debris"]
+particle_flag_disable_z = true
+angular_velocity_min = -320.0
+angular_velocity_max = 320.0
+gravity = Vector3(0, 340, 0)
+damping_min = 10.0
+damping_max = 28.0
+scale_min = 0.85
+scale_max = 1.35
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_shatter_spark"]
+particle_flag_disable_z = true
+gravity = Vector3(0, 190, 0)
+damping_min = 45.0
+damping_max = 90.0
+scale_min = 0.5
+scale_max = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_core_glow"]
+shader = ExtResource("3_rip_l_sh")
+shader_parameter/canvas_size = Vector2(44, 44)
+shader_parameter/ellipse_radii = Vector2(20, 20)
+shader_parameter/is_impact_ring = 2.0
+shader_parameter/open_progress = 0.0
+shader_parameter/pulse_boost = 0.0
+shader_parameter/light_strength = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_det_flash"]
+shader = ExtResource("3_rip_l_sh")
+shader_parameter/canvas_size = Vector2(84, 84)
+shader_parameter/ellipse_radii = Vector2(40, 40)
+shader_parameter/is_impact_ring = 2.0
+shader_parameter/open_progress = 0.0
+shader_parameter/pulse_boost = 0.0
+shader_parameter/light_strength = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_spark_light"]
+shader = ExtResource("6_plight_sh")
+shader_parameter/light_strength = 1.0
+shader_parameter/quantize_steps = 0.0
+shader_parameter/hdr_scale = 1.65
+
+[node name="SpiritChainsVisual" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="GroundRipples" type="Node2D" parent="."]
+
+[node name="GroundRipple0" type="Node2D" parent="GroundRipples"]
+visible = false
+
+[node name="ColorQuad" type="ColorRect" parent="GroundRipples/GroundRipple0"]
+z_index = -10
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_ground_c")
+offset_left = -32.0
+offset_top = -24.0
+offset_right = 32.0
+offset_bottom = 24.0
+mouse_filter = 2
+
+[node name="LightQuad" type="ColorRect" parent="GroundRipples/GroundRipple0"]
+z_index = -9
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_ground_l")
+offset_left = -32.0
+offset_top = -24.0
+offset_right = 32.0
+offset_bottom = 24.0
+mouse_filter = 2
+
+[node name="GroundRipple1" type="Node2D" parent="GroundRipples"]
+visible = false
+
+[node name="ColorQuad" type="ColorRect" parent="GroundRipples/GroundRipple1"]
+z_index = -10
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_ground_c")
+offset_left = -32.0
+offset_top = -24.0
+offset_right = 32.0
+offset_bottom = 24.0
+mouse_filter = 2
+
+[node name="LightQuad" type="ColorRect" parent="GroundRipples/GroundRipple1"]
+z_index = -9
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_ground_l")
+offset_left = -32.0
+offset_top = -24.0
+offset_right = 32.0
+offset_bottom = 24.0
+mouse_filter = 2
+
+[node name="GroundRipple2" type="Node2D" parent="GroundRipples"]
+visible = false
+
+[node name="ColorQuad" type="ColorRect" parent="GroundRipples/GroundRipple2"]
+z_index = -10
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_ground_c")
+offset_left = -32.0
+offset_top = -24.0
+offset_right = 32.0
+offset_bottom = 24.0
+mouse_filter = 2
+
+[node name="LightQuad" type="ColorRect" parent="GroundRipples/GroundRipple2"]
+z_index = -9
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_ground_l")
+offset_left = -32.0
+offset_top = -24.0
+offset_right = 32.0
+offset_bottom = 24.0
+mouse_filter = 2
+
+[node name="ImpactRipples" type="Node2D" parent="."]
+
+[node name="ImpactRipple0" type="Node2D" parent="ImpactRipples"]
+visible = false
+
+[node name="ColorQuad" type="ColorRect" parent="ImpactRipples/ImpactRipple0"]
+z_index = -8
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_imp_c")
+offset_left = -20.0
+offset_top = -14.0
+offset_right = 20.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="LightQuad" type="ColorRect" parent="ImpactRipples/ImpactRipple0"]
+z_index = -7
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_imp_l")
+offset_left = -20.0
+offset_top = -14.0
+offset_right = 20.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="ImpactRipple1" type="Node2D" parent="ImpactRipples"]
+visible = false
+
+[node name="ColorQuad" type="ColorRect" parent="ImpactRipples/ImpactRipple1"]
+z_index = -8
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_imp_c")
+offset_left = -20.0
+offset_top = -14.0
+offset_right = 20.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="LightQuad" type="ColorRect" parent="ImpactRipples/ImpactRipple1"]
+z_index = -7
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_imp_l")
+offset_left = -20.0
+offset_top = -14.0
+offset_right = 20.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="ImpactRipple2" type="Node2D" parent="ImpactRipples"]
+visible = false
+
+[node name="ColorQuad" type="ColorRect" parent="ImpactRipples/ImpactRipple2"]
+z_index = -8
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_imp_c")
+offset_left = -20.0
+offset_top = -14.0
+offset_right = 20.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="LightQuad" type="ColorRect" parent="ImpactRipples/ImpactRipple2"]
+z_index = -7
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_imp_l")
+offset_left = -20.0
+offset_top = -14.0
+offset_right = 20.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="ImpactRipple3" type="Node2D" parent="ImpactRipples"]
+visible = false
+
+[node name="ColorQuad" type="ColorRect" parent="ImpactRipples/ImpactRipple3"]
+z_index = -8
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_imp_c")
+offset_left = -20.0
+offset_top = -14.0
+offset_right = 20.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="LightQuad" type="ColorRect" parent="ImpactRipples/ImpactRipple3"]
+z_index = -7
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_imp_l")
+offset_left = -20.0
+offset_top = -14.0
+offset_right = 20.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="SkyRipples" type="Node2D" parent="."]
+
+[node name="SkyRipple0" type="Node2D" parent="SkyRipples"]
+visible = false
+
+[node name="ColorQuad" type="ColorRect" parent="SkyRipples/SkyRipple0"]
+z_index = 10
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_sky_c")
+offset_left = -20.0
+offset_top = -28.0
+offset_right = 20.0
+offset_bottom = 28.0
+mouse_filter = 2
+
+[node name="LightQuad" type="ColorRect" parent="SkyRipples/SkyRipple0"]
+z_index = 11
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_sky_l")
+offset_left = -20.0
+offset_top = -28.0
+offset_right = 20.0
+offset_bottom = 28.0
+mouse_filter = 2
+
+[node name="SkyRipple1" type="Node2D" parent="SkyRipples"]
+visible = false
+
+[node name="ColorQuad" type="ColorRect" parent="SkyRipples/SkyRipple1"]
+z_index = 10
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_sky_c")
+offset_left = -20.0
+offset_top = -28.0
+offset_right = 20.0
+offset_bottom = 28.0
+mouse_filter = 2
+
+[node name="LightQuad" type="ColorRect" parent="SkyRipples/SkyRipple1"]
+z_index = 11
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_sky_l")
+offset_left = -20.0
+offset_top = -28.0
+offset_right = 20.0
+offset_bottom = 28.0
+mouse_filter = 2
+
+[node name="SkyRipple2" type="Node2D" parent="SkyRipples"]
+visible = false
+
+[node name="ColorQuad" type="ColorRect" parent="SkyRipples/SkyRipple2"]
+z_index = 10
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_sky_c")
+offset_left = -20.0
+offset_top = -28.0
+offset_right = 20.0
+offset_bottom = 28.0
+mouse_filter = 2
+
+[node name="LightQuad" type="ColorRect" parent="SkyRipples/SkyRipple2"]
+z_index = 11
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_sky_l")
+offset_left = -20.0
+offset_top = -28.0
+offset_right = 20.0
+offset_bottom = 28.0
+mouse_filter = 2
+
+[node name="SkyRipple3" type="Node2D" parent="SkyRipples"]
+visible = false
+
+[node name="ColorQuad" type="ColorRect" parent="SkyRipples/SkyRipple3"]
+z_index = 10
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_sky_c")
+offset_left = -20.0
+offset_top = -28.0
+offset_right = 20.0
+offset_bottom = 28.0
+mouse_filter = 2
+
+[node name="LightQuad" type="ColorRect" parent="SkyRipples/SkyRipple3"]
+z_index = 11
+texture_filter = 1
+material = SubResource("ShaderMaterial_rip_sky_l")
+offset_left = -20.0
+offset_top = -28.0
+offset_right = 20.0
+offset_bottom = 28.0
+mouse_filter = 2
+
+[node name="ChainsRoot" type="Node2D" parent="."]
+
+[node name="ChainUnit0" parent="ChainsRoot" instance=ExtResource("4_chain_unit")]
+
+[node name="ChainUnit1" parent="ChainsRoot" instance=ExtResource("4_chain_unit")]
+
+[node name="ChainUnit2" parent="ChainsRoot" instance=ExtResource("4_chain_unit")]
+
+[node name="ChainUnit3" parent="ChainsRoot" instance=ExtResource("4_chain_unit")]
+
+[node name="ChainUnit4" parent="ChainsRoot" instance=ExtResource("4_chain_unit")]
+
+[node name="ChainUnit5" parent="ChainsRoot" instance=ExtResource("4_chain_unit")]
+
+[node name="ChainUnit6" parent="ChainsRoot" instance=ExtResource("4_chain_unit")]
+
+[node name="SoftLayer" type="Node2D" parent="."]
+
+[node name="GroundDustParticles" type="GPUParticles2D" parent="SoftLayer"]
+z_index = -7
+texture_filter = 1
+material = SubResource("ShaderMaterial_dust")
+emitting = false
+amount = 36
+lifetime = 0.7
+local_coords = true
+use_fixed_seed = true
+process_material = SubResource("ParticleProcessMaterial_dust")
+texture = SubResource("GradientTexture2D_2x2")
+
+[node name="ColorLayer" type="Node2D" parent="."]
+
+[node name="ImpactSparkParticles" type="GPUParticles2D" parent="ColorLayer"]
+z_index = 14
+texture_filter = 1
+material = SubResource("ShaderMaterial_spark_mix")
+emitting = false
+amount = 48
+lifetime = 0.45
+one_shot = true
+local_coords = true
+use_fixed_seed = true
+process_material = SubResource("ParticleProcessMaterial_impact_spark")
+texture = SubResource("GradientTexture2D_2x2")
+
+[node name="ShatterDebrisParticles" type="GPUParticles2D" parent="ColorLayer"]
+z_index = 14
+texture_filter = 1
+material = SubResource("ShaderMaterial_spark_mix")
+emitting = false
+amount = 96
+lifetime = 0.85
+one_shot = true
+local_coords = true
+use_fixed_seed = true
+process_material = SubResource("ParticleProcessMaterial_debris")
+texture = SubResource("GradientTexture2D_3x2")
+
+[node name="ShatterSparkParticles" type="GPUParticles2D" parent="ColorLayer"]
+z_index = 14
+texture_filter = 1
+material = SubResource("ShaderMaterial_spark_mix")
+emitting = false
+amount = 80
+lifetime = 0.72
+one_shot = true
+local_coords = true
+use_fixed_seed = true
+process_material = SubResource("ParticleProcessMaterial_shatter_spark")
+texture = SubResource("GradientTexture2D_2x2")
+
+[node name="LightLayer" type="Node2D" parent="."]
+
+[node name="CenterCoreGlow" type="ColorRect" parent="LightLayer"]
+visible = false
+z_index = 11
+texture_filter = 1
+material = SubResource("ShaderMaterial_core_glow")
+offset_left = -22.0
+offset_top = -46.0
+offset_right = 22.0
+offset_bottom = -2.0
+mouse_filter = 2
+
+[node name="DetonationFlash" type="ColorRect" parent="LightLayer"]
+visible = false
+z_index = 15
+texture_filter = 1
+material = SubResource("ShaderMaterial_det_flash")
+offset_left = -42.0
+offset_top = -66.0
+offset_right = 42.0
+offset_bottom = 18.0
+mouse_filter = 2
+
+[node name="ImpactSparkLight" type="GPUParticles2D" parent="LightLayer"]
+z_index = 15
+texture_filter = 1
+material = SubResource("ShaderMaterial_spark_light")
+emitting = false
+amount = 48
+lifetime = 0.45
+one_shot = true
+local_coords = true
+use_fixed_seed = true
+process_material = SubResource("ParticleProcessMaterial_impact_spark")
+texture = SubResource("GradientTexture2D_2x2")
+metadata/twin_of = "ColorLayer/ImpactSparkParticles"
+
+[node name="ShatterSparkLight" type="GPUParticles2D" parent="LightLayer"]
+z_index = 15
+texture_filter = 1
+material = SubResource("ShaderMaterial_spark_light")
+emitting = false
+amount = 80
+lifetime = 0.72
+one_shot = true
+local_coords = true
+use_fixed_seed = true
+process_material = SubResource("ParticleProcessMaterial_shatter_spark")
+texture = SubResource("GradientTexture2D_2x2")
+metadata/twin_of = "ColorLayer/ShatterSparkParticles"

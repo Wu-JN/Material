@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://effects/spirit_chains/chain_unit.gd" id="1_script"]
+[ext_resource type="Shader" path="res://effects/spirit_chains/spirit_chain.gdshader" id="2_chain_sh"]
+[ext_resource type="Shader" path="res://effects/spirit_chains/spirit_chain_light.gdshader" id="3_chain_l_sh"]
+[ext_resource type="Shader" path="res://effects/spirit_chains/spirit_spear.gdshader" id="4_spear_sh"]
+[ext_resource type="Shader" path="res://effects/spirit_chains/space_ripple_light.gdshader" id="5_rip_l_sh"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_chain_color"]
+shader = ExtResource("2_chain_sh")
+
+[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_chain"]
+size = Vector2(16, 9)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_chain_light"]
+shader = ExtResource("3_chain_l_sh")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_spear"]
+shader = ExtResource("4_spear_sh")
+shader_parameter/canvas_size = Vector2(16, 10)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_spear_light"]
+shader = ExtResource("5_rip_l_sh")
+shader_parameter/canvas_size = Vector2(10, 10)
+shader_parameter/ellipse_radii = Vector2(4, 4)
+shader_parameter/is_impact_ring = 2.0
+shader_parameter/open_progress = 0.0
+shader_parameter/pulse_boost = 0.0
+shader_parameter/light_strength = 0.0
+
+[node name="ChainUnit" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="ChainColorLine" type="Line2D" parent="."]
+texture_filter = 1
+material = SubResource("ShaderMaterial_chain_color")
+width = 9.0
+texture = SubResource("PlaceholderTexture2D_chain")
+texture_mode = 2
+joint_mode = 0
+begin_cap_mode = 0
+end_cap_mode = 0
+antialiased = false
+
+[node name="ChainLightLine" type="Line2D" parent="."]
+texture_filter = 1
+material = SubResource("ShaderMaterial_chain_light")
+width = 9.0
+texture = SubResource("PlaceholderTexture2D_chain")
+texture_mode = 2
+joint_mode = 0
+begin_cap_mode = 0
+end_cap_mode = 0
+antialiased = false
+
+[node name="SpearAnchor" type="Node2D" parent="."]
+visible = false
+
+[node name="SpearColorRect" type="ColorRect" parent="SpearAnchor"]
+texture_filter = 1
+material = SubResource("ShaderMaterial_spear")
+offset_left = -10.0
+offset_top = -5.0
+offset_right = 6.0
+offset_bottom = 5.0
+mouse_filter = 2
+
+[node name="SpearLightRect" type="ColorRect" parent="SpearAnchor"]
+visible = false
+texture_filter = 1
+material = SubResource("ShaderMaterial_spear_light")
+offset_left = 0.0
+offset_top = -5.0
+offset_right = 10.0
+offset_bottom = 5.0
+mouse_filter = 2

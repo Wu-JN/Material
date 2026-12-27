@@ -30,7 +30,9 @@ Material/
 ├── effects/                  # 特效业务领域（垂直切片父目录，仅含生产资产与 README）
 │   ├── great_fireball/       # 切片 1：豪火球之术
 │   ├── explosion/            # 切片 2：爆裂魔法（伪 2.5D 四阶段演出）
-│   └── talisman_array/       # 切片 3：镇妖符阵（伪 2.5D 多符雨 + 主镇符）
+│   ├── talisman_array/       # 切片 3：镇妖符阵（伪 2.5D 多符雨 + 主镇符）
+│   ├── flying_swords/        # 切片 4：六柄飞剑（规则圆弧扇形 + 随机贝塞尔齐射）
+│   └── spirit_chains/        # 切片 5：锁天灵链（天地错峰交错锁链 + 中心崩碎爆裂）
 └── tools/                    # 自动化校验、Lint 与 Vulkan 联系表截帧工具（含 .gdignore）
 ```
 
@@ -97,6 +99,16 @@ Material/
 | `effects/talisman_array/talisman_card_field.gd` | `TalismanCardField` | `uid://dqi7db7o6ypfm` | 68 雨符 + 1 主镇符 + 69 微涟漪 `MultiMesh` 管理器（半轴与涟漪派生自 `VfxSpace.GROUND_Y_SCALE`） |
 | `effects/talisman_array/talisman_*.gdshader` / `*.gdshaderinc` | Shaders | `uid://jqtgjqj7168r` 等 | 地面法阵、符牌书法、冲击波、光束、涟漪与粒子辉光 Shader 组（详见切片 `README.md`） |
 | `effects/talisman_array/talisman_array_palette.tres` / `_timing.tres` | 资源预设 | `—` | 6 阶默认朱砂金色板与 10 锚点 `VFXTiming` 时序资源 |
+| `effects/flying_swords/flying_swords.tscn` / `flying_swords_logic.gd` | `FlyingSwordsLogic` | `uid://cacj3fjaitg0a` | 六柄飞剑主世界逻辑（`HitArea` Layer 3 椭圆过滤、双 `PointLight2D`、`ScreenVFXLayer`、`hit_cue_requested`） |
+| `effects/flying_swords/flying_swords_visual.tscn` / `flying_swords_visual.gd` | `FlyingSwordsVisual` | `uid://c5b51jttmhbxw` | 离屏视觉总控（`VFXSeed` 洗牌路线、3 组轮换火花 + 终结重火花 8 组锁种子孪生粒子、双 `CrossSlash` 与双层冲击环） |
+| `effects/flying_swords/sword_unit.tscn` / `sword_unit.gd` | `FlyingSwordUnit` | `uid://c20pqso52is84` | 单剑 10 态确定性单元（34px 规则圆弧扇形、C1 随机贝塞尔、竖直悬停、`RETURN_AIM` 偏转停顿、12 点解析拖尾、2.5D 阴影） |
+| `effects/flying_swords/flying_sword*.gdshader*` / `sword_*.gdshader` | Shaders | `uid://djatxh3njxcmi` 等 | 零外部贴图 Mix/Add 程序化剑形、双层阶梯拖尾、贴地阴影与多模式光束/星芒/十字剑气/冲击环 Shader 组 |
+| `effects/flying_swords/flying_swords_palette.tres` / `_timing.tres` | 资源预设 | `—` | 默认 6 阶青白灵剑 `VfxPalette` 与 6 锚点 `VFXTiming` 时序资源 |
+| `effects/spirit_chains/spirit_chains.tscn` / `spirit_chains_logic.gd` | `SpiritChainsLogic` | `uid://b1lyij5yj67tb` | 锁天灵链主世界逻辑（`DamageArea` Layer 3、`GroundLight`/`CoreLight`、`ScreenVFXLayer`、`hit_cue_requested`） |
+| `effects/spirit_chains/spirit_chains_visual.tscn` / `spirit_chains_visual.gd` | `SpiritChainsVisual` | `uid://bnxdlc07772nd` | 离屏三层视觉总控（3 地缚 + 4 天锁涟漪、4 钉地微涟漪、7 条锁链、Soft 尘土与 `twin_of` 崩碎/火花粒子） |
+| `effects/spirit_chains/chain_unit.tscn` / `chain_unit.gd` | `ChainUnit` | `uid://cuc7cv0v6sbg3` | 单链单元（Mix/Add 双 `Line2D` 17 点弦振、枪尖锚点、`9px/1.0` 前景与 `7px/0.62` 后景层级） |
+| `effects/spirit_chains/spirit_chains_layout.gd` | `SpiritChainsLayout` | `uid://dknksgk4mjowi` | 确定性 2.5D 天地 7 锚点与 X 交错射线落点布局器（遵循 `VfxSpace.GROUND_Y_SCALE` 与地平线钳制） |
+| `effects/spirit_chains/*.gdshader` / `*_palette.tres` / `*_timing.tres` | Shaders / 预设 | `uid://cfkhoael6qkrq` 等 | 零外部贴图 O/I 锁链（Mix/Add）、零 `atan()` 无缝涟漪（含 8 向星芒）、像素枪尖、6 阶玄金色板与 9 锚点时序 |
 
 ## 3. 模块职责与对外契约
 
@@ -122,7 +134,7 @@ Material/
     2. `Z_ENTITY_YSORT = 0`（`0..5`）：主世界 `y_sort_enabled` 角色/木桩阵列 + 离屏地表立牌（如符箓卡片）。
     3. `Z_AIRBORNE = 10`（`10..16`）：空中投射物、物理火星、高空阵、蘑菇云本体、符雨光束与空爆粒子。
     4. `SCREEN_VFX_CANVAS_LAYER = 50`：主视口顶层 `ScreenVFXLayer` `CanvasLayer`（调试 HUD 置于 `layer = 60` 防冲击帧遮挡）。
-  - **唯一测试道场铁律（`common/arena/vfx_arena.tscn`）**：所有新技能**必须**统一注册到 `vfx_arena.tscn` 进行预览与截帧（内置唯一 `Camera2D`、`WorldEnvironment` Glow、`CanvasModulate`、4 靶 `y_sort` 木桩阵列、多技能并发与键鼠双模 HUD：`[1/2/3]` 切技能、`[Space/左键]` 释放、`[Tab]` 调色板、`[S]` 种子、`[R]` 清理复位）；**严禁为单个技能从零自建独立测试背景、地面与相机**。
+  - **唯一测试道场铁律（`common/arena/vfx_arena.tscn`）**：所有新技能**必须**统一注册到 `vfx_arena.tscn` 进行预览与截帧（内置唯一 `Camera2D`、`WorldEnvironment` Glow、`CanvasModulate`、4 靶 `y_sort` 木桩阵列、多技能并发与键鼠双模 HUD：`[1/2/3/4/5]` 切技能、`[Space/左键]` 释放、`[Tab]` 调色板、`[S]` 种子、`[R]` 清理复位）；**严禁为单个技能从零自建独立测试背景、地面与相机**。
 - **公共预览角色（`common/stage_actor/`）**：`StageKnightCaster` 与 `StageTargetDummy`（Layer 3）专供 `vfx_arena.tscn` 复用调试，正式导出时随 `common/arena/` 一并剔除。
 
 ### 3.2 `effects/great_fireball/` 豪火球之术（GPU 数据驱动元素投射物样板）
@@ -137,6 +149,14 @@ Material/
 ### 3.4 `effects/talisman_array/` 镇妖符阵
 - **逻辑 / 三层视觉 / 后处理分离**：逻辑侧 `TalismanArrayLogic`（胶囊伤害区按 `VfxSpace.GROUND_Y_SCALE` 对齐、`FormationLight` 锁定 `VfxSpace.GROUND_SCALE`、`ScreenVFXLayer` 对齐 `layer=50`）；视觉侧 `TalismanArrayVisual`（`ColorLayer`/`SoftLayer`/`LightLayer` 归 `0`，子节点分入 `Z_GROUND_DECAL` `-10..-6`、`Z_ENTITY_YSORT` `0..5`、`Z_AIRBORNE` `10..13`）与 `TalismanCardField`（68 雨符 + 1 主镇符 + 69 微涟漪 `MultiMesh`，椭圆半轴派生自 `VfxSpace.GROUND_Y_SCALE`）。
 - **契约与扩展**：接入 `VFXTiming`（`talisman_array_timing.tres`）、`VFXSeed` 与 `VfxPalette`（`talisman_array_palette.tres`），冷色系自动切换冰蓝闪光与 `&"ice"` 受击染色。
+
+### 3.5 `effects/flying_swords/` 六柄飞剑
+- **逻辑 / 离屏视觉 / 后处理分离**：逻辑侧 `FlyingSwordsLogic`（Layer 3 椭圆过滤 `HitArea`、`CasterAuraLight`/`ImpactLight` 锁定 `VfxSpace.GROUND_SCALE`、`ScreenVFXLayer` 终结白闪折射波）；视觉侧 `FlyingSwordsVisual` 与 6 个 10 态 `FlyingSwordUnit`（规则 34px 圆弧扇形、Fisher-Yates 洗牌出剑序与随机贝塞尔弧线、竖直 `-90°` 悬停、`RETURN_AIM` 偏转停顿归位、12 点解析采样双层拖尾、2.5D 地面阴影、8 组锁种子孪生粒子）。
+- **契约与扩展**：接入 `VFXTiming`（`flying_swords_timing.tres`，6 锚点含第 6 剑重顿帧/震屏）、`VFXSeed` 全链路确定性与 `VfxPalette`（`flying_swords_palette.tres`）数据驱动换肤；主体 `3.40s`（含 Bayer 溶解），`3.55s` 完整清空轨迹与粒子后回池。
+
+### 3.6 `effects/spirit_chains/` 锁天灵链
+- **逻辑 / 三层视觉 / 后处理分离**：逻辑侧 `SpiritChainsLogic`（`DamageArea` Layer 3、`GroundLight` 锁定 `VfxSpace.GROUND_SCALE`、`CoreLight` 与主视口 `ScreenVFXLayer` 2 真实帧冲击帧/白闪/折射波）；视觉侧 `SpiritChainsVisual`、`SpiritChainsLayout` 与 7 条 `ChainUnit`（3 地面封印裂隙 + 4 高空竖直微倾空间涟漪，0.20s 先地缚后天锁错峰 X 交错穿刺，锁死衰减弦振与前景 `9px/1.0`/后景 `7px/0.62` 包裹层级，阶段 4 中心撕裂 Bayer 消散并沿链 `emit_particle()` 爆出重力断链碎块与 `twin_of` 火星）。
+- **契约与扩展**：接入 `VFXTiming`（`spirit_chains_timing.tres`，总时长 `3.15s` 含 9 锚点）、`VFXSeed` 全链路确定性与 `VfxPalette`（`spirit_chains_palette.tres`，6 阶玄金 `Constant` 色板，切 `Water` 自然转为寒冰锁链）；全部脚本单文件 ≤ 250 行。
 
 ## 4. 核心流程
 

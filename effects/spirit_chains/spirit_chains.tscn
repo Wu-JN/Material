@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://effects/spirit_chains/spirit_chains_logic.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://common/screen_vfx_layer.tscn" id="2_screen_vfx"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_damage"]
+radius = 64.0
+
+[sub_resource type="Gradient" id="Gradient_light_falloff"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ground_light"]
+gradient = SubResource("Gradient_light_falloff")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_core_light"]
+gradient = SubResource("Gradient_light_falloff")
+width = 96
+height = 96
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[node name="SpiritChainsLogic" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="DamageArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 4
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DamageArea"]
+scale = Vector2(1, 0.5)
+shape = SubResource("CircleShape2D_damage")
+
+[node name="GroundLight" type="PointLight2D" parent="."]
+enabled = false
+scale = Vector2(1, 0.5)
+texture = SubResource("GradientTexture2D_ground_light")
+
+[node name="CoreLight" type="PointLight2D" parent="."]
+enabled = false
+position = Vector2(0, -26)
+texture = SubResource("GradientTexture2D_core_light")
+
+[node name="ScreenVFXLayer" parent="." instance=ExtResource("2_screen_vfx")]
+layer = 50
+visible = false
